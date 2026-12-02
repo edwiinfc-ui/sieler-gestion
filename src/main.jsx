@@ -1,6 +1,10 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import '@fontsource/ibm-plex-sans/400.css'
+import '@fontsource/ibm-plex-sans/500.css'
+import '@fontsource/ibm-plex-sans/600.css'
+import '@fontsource/ibm-plex-sans-condensed/600.css'
 import './styles.css'
 import { AppProvider, useApp } from './lib/store'
 import { ThemeProvider } from './lib/theme'
@@ -27,7 +31,10 @@ const Alertas = L(se, 'Alertas'), Notificaciones = L(se, 'Notificaciones'), Audi
 const bi = () => import('./pages/bi/Dashboards')
 const fu = () => import('./pages/bi/Fuentes')
 const Dashboards = L(bi, 'Dashboards'), DashboardRuta = L(bi, 'DashboardRuta'), PanelesPrincipales = L(bi, 'PanelesPrincipales'), Fuentes = L(fu, 'Fuentes'), FuenteEditor = L(fu, 'FuenteEditor')
-const Usuarios = L(ad, 'Usuarios'), Configuracion = L(ad, 'Configuracion'), Ayuda = L(ad, 'Ayuda')
+const Usuarios = L(ad, 'Usuarios'), Ayuda = L(ad, 'Ayuda')
+const Configuracion = lazy(() => import('./pages/Configuracion'))
+const cq = () => import('./pages/Cotizaciones')
+const Cotizaciones = L(cq, 'Cotizaciones'), CotizacionForm = L(cq, 'CotizacionForm'), CotizacionDetalle = L(cq, 'CotizacionDetalle')
 
 function Gate() {
   const { modo, estado, usuario, error, recuperando } = useApp()
@@ -75,6 +82,10 @@ function Rutas() {
           <Route path="clientes/:id" element={<TerceroDetalle tipo="clientes" />} />
           <Route path="proveedores" element={<Terceros tipo="proveedores" />} />
           <Route path="proveedores/:id" element={<TerceroDetalle tipo="proveedores" />} />
+          <Route path="cotizaciones" element={<Cotizaciones />} />
+          <Route path="cotizaciones/nueva" element={<CotizacionForm />} />
+          <Route path="cotizaciones/:id" element={<CotizacionDetalle />} />
+          <Route path="cotizaciones/:id/editar" element={<CotizacionForm />} />
           <Route path="facturacion" element={<Facturacion />} />
           <Route path="facturacion/nuevo" element={<ComprobanteForm />} />
           <Route path="facturacion/:id/editar" element={<ComprobanteForm />} />

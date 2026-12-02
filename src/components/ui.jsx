@@ -64,9 +64,9 @@ export function Field({ label, req, hint, err, children, className = '' }) {
 }
 export const Input = ({ invalid, className = '', ...p }) => <input className={`input ${invalid ? 'invalid' : ''} ${className}`} {...p} />
 export const Textarea = ({ invalid, ...p }) => <textarea className={`textarea ${invalid ? 'invalid' : ''}`} {...p} />
-export function Select({ options = [], placeholder, invalid, ...p }) {
+export function Select({ options = [], placeholder, invalid, className = '', ...p }) {
   return (
-    <select className={`select ${invalid ? 'invalid' : ''}`} {...p}>
+    <select className={`select ${invalid ? 'invalid' : ''} ${className}`} {...p}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((o) => typeof o === 'object' ? <option key={o.value} value={o.value}>{o.label}</option> : <option key={o} value={o}>{o}</option>)}
     </select>

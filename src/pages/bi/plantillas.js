@@ -30,7 +30,7 @@ export const PLANTILLAS = {
     ],
   },
   comercial: {
-    nombre: 'Comercial', descripcion: 'Facturación, cobranza y clientes.', roles: ['Administrador', 'Gestor'],
+    nombre: 'Comercial', descripcion: 'Facturación, cobranza y clientes.', perm: 'datos.comerciales',
     widgets: [
       { tipo: 'filtroFecha', fuenteId: 'base:comprobantes', campo: 'Fecha de emisión', ancho: 8 },
       { tipo: 'filtro', fuenteId: 'base:comprobantes', campo: 'Estado', ancho: 4 },

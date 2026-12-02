@@ -1,11 +1,11 @@
 // Fuentes de datos para los dashboards: tablas del sistema "aplanadas" con nombres legibles,
 // más fuentes personalizadas (mezcla de tablas + campos calculados + filtros).
-import { conStock, nombre } from '../domain'
+import { conStock, nombre, puede } from '../domain'
 import { compilar, evaluar } from './formula'
 import { aplicarFiltros } from './consulta'
 import { hoy } from '../utils'
 
-const COMERCIAL = ['Administrador', 'Gestor']
+const COMERCIAL = 'datos.comerciales'
 const nom = (lista, id, campo = 'nombre') => (id ? lista.find((x) => x.id === id)?.[campo] ?? '' : '')
 const signo = (c) => (c.tipo === 'Nota de Crédito' ? -1 : 1)
 const horas = (a, b) => (a && b ? Math.round(((new Date(b) - new Date(a)) / 3600000) * 100) / 100 : null)
@@ -66,7 +66,7 @@ export const BASES = {
     filas: (d) => d.movimientos,
   },
   comprobantes: {
-    nombre: 'Facturación', desc: 'Comprobantes de venta (notas de crédito en negativo).', roles: COMERCIAL,
+    nombre: 'Facturación', desc: 'Comprobantes de venta (notas de crédito en negativo).', perm: COMERCIAL,
     campos: [
       F('Fecha de emisión', 'fecha', (c) => c.fechaEmision), F('Tipo', 'texto', (c) => c.tipo), F('Letra', 'texto', (c) => c.letra),
       F('Número', 'texto', (c) => `${String(c.puntoVenta).padStart(4, '0')}-${String(c.numero).padStart(8, '0')}`),
@@ -80,8 +80,17 @@ export const BASES = {
     ],
     filas: (d) => d.comprobantes,
   },
+  cotizaciones: {
+    nombre: 'Cotizaciones', desc: 'Un registro por cotización.', perm: COMERCIAL,
+    campos: [
+      F('Número', 'texto', (c) => c.codigo), F('Título', 'texto', (c) => c.titulo), F('Cliente', 'texto', (c, d) => nom(d.clientes, c.clienteId)),
+      F('Fecha', 'fecha', (c) => c.fecha), F('Estado', 'texto', (c) => c.estado), F('Total', 'moneda', (c) => Number(c.total || 0)),
+      F('Ítems', 'numero', (c) => (c.items || []).length), F('Aceptada', 'booleano', (c) => c.estado === 'Aceptada'), F('Con contrato', 'booleano', (c) => !!c.contratoId),
+    ],
+    filas: (d) => d.cotizaciones,
+  },
   clientes: {
-    nombre: 'Clientes', desc: 'Un registro por cliente.', roles: COMERCIAL,
+    nombre: 'Clientes', desc: 'Un registro por cliente.', perm: COMERCIAL,
     campos: [F('Código', 'texto', (c) => c.codigo), F('Cliente', 'texto', (c) => c.nombre), F('CUIT', 'texto', (c) => c.cuit), F('Tipo', 'texto', (c) => c.tipoPersona), F('Condición IVA', 'texto', (c) => c.condicionIva), F('Localidad', 'texto', (c) => c.localidad), F('Provincia', 'texto', (c) => c.provincia), F('Activo', 'booleano', (c) => c.activo !== false)],
     filas: (d) => d.clientes,
   },
@@ -101,7 +110,7 @@ export const BASES = {
     filas: (d) => d.solicitudes.flatMap((s) => (s.items || []).map((it, i) => ({ ...s, id: s.id + '-' + i, _item: it }))),
   },
   documentos: {
-    nombre: 'Contratos y documentos', desc: 'Un registro por documento.', roles: COMERCIAL,
+    nombre: 'Contratos y documentos', desc: 'Un registro por documento.', perm: COMERCIAL,
     campos: [F('Código', 'texto', (x) => x.codigo), F('Título', 'texto', (x) => x.titulo), F('Tipo', 'texto', (x) => x.subTipo || x.tipo), F('Estado', 'texto', (x) => x.estado), F('Cliente', 'texto', (x, d) => nom(d.clientes, x.clienteId)), F('Monto', 'moneda', (x) => Number(x.monto || 0)), F('Vigencia hasta', 'fecha', (x) => x.vigenciaHasta), F('Firmas', 'numero', (x) => (x.partes || []).filter((p) => p.firma).length)],
     filas: (d) => d.documentos,
   },
@@ -112,7 +121,7 @@ export const BASES = {
   },
 }
 
-export const puedeVerBase = (usuario, baseId) => { const b = BASES[baseId]; return !!b && (!b.roles || b.roles.includes(usuario?.rol)) }
+export const puedeVerBase = (usuario, baseId) => { const b = BASES[baseId]; return !!b && (!b.perm || puede(usuario, b.perm)) }
 
 // Lista de fuentes disponibles para el usuario: base + personalizadas
 export function listarFuentes(data, usuario) {

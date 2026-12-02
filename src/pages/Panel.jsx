@@ -2,7 +2,7 @@ import { Suspense, lazy, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Wrench, ShoppingCart, LayoutDashboard, Pencil } from 'lucide-react'
 import { useApp } from '../lib/store'
-import { conStock, calcularAlertas, nombre } from '../lib/domain'
+import { conStock, calcularAlertas, nombre, veTodo, puede } from '../lib/domain'
 import { CATEGORIAS, ESTADOS_PROYECTO, ESTADOS_SERVICIO } from '../lib/catalogs'
 import { fmtMoney, fmtDate, hoy } from '../lib/utils'
 import { Badge, Bars, Btn, Card, CardHead, DataTable, Donut, Field, Input, Kpi, PageHead, Select } from '../components/ui'
@@ -37,7 +37,7 @@ function PanelEstandar({ volver }) {
   const { data, usuario, empresa } = useApp()
   const nav = useNavigate()
   const [f, setF] = useState({ desde: '', hasta: '', cliente: '', proyecto: '' })
-  const tecnico = usuario.rol === 'Técnico'
+  const tecnico = !veTodo(usuario)
 
   const enRango = (fecha) => (!f.desde || (fecha || '') >= f.desde) && (!f.hasta || (fecha || '') <= f.hasta)
   const proyectos = data.proyectos.filter((p) => enRango(p.fechaInicio) && (!f.cliente || p.clienteId === f.cliente) && (!f.proyecto || p.id === f.proyecto) && (!tecnico || p.responsableId === usuario.id))

@@ -16,7 +16,7 @@ create table if not exists public.perfiles (
   created_at timestamptz not null default now()
 );
 
--- 2) Registros del sistema (materiales, servicios, proyectos, etc.)
+-- 2) Registros del sistema (también cotizaciones, fuentes de datos, configuración) (materiales, servicios, proyectos, etc.)
 create table if not exists public.registros (
   id text primary key,
   coleccion text not null,

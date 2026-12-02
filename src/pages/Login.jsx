@@ -8,16 +8,30 @@ import { Moon, Sun } from 'lucide-react'
 
 function Marco({ children, sub }) {
   const { oscuro, setPref } = useTheme()
+  const { branding, empresa } = useApp()
   return (
-    <div className="login">
-      <Card pad>
-        <div className="row" style={{ marginBottom: 18 }}>
-          <div className="brand-logo">S</div>
-          <div className="grow"><b style={{ fontSize: 17 }}>Sieler · Gestión</b><div className="muted small">{sub || 'Servicios Integrales'}</div></div>
-          <button className="icon-btn" onClick={() => setPref(oscuro ? 'claro' : 'oscuro')} aria-label="Cambiar tema">{oscuro ? <Sun /> : <Moon />}</button>
+    <div className="login-split">
+      <aside className="login-lado">
+        <div className="row">
+          <div className="brand-logo" style={{ width: 42, height: 42 }}>{branding.logo ? <img src={branding.logo} alt="" /> : (branding.nombre || 'S')[0]}</div>
+          <div><b style={{ color: '#fff', fontFamily: 'var(--f-cond)', fontSize: 20 }}>{branding.nombre}</b><div className="small" style={{ color: 'var(--tablero-tit)' }}>{branding.subtitulo}</div></div>
         </div>
-        {children}
-      </Card>
+        <div>
+          <h1>Obras, servicios y stock en un solo lugar.</h1>
+          <p>Instalaciones eléctricas, climatización, seguridad y energías renovables: lo que pasa en cada obra, desde el depósito hasta la firma del cliente.</p>
+        </div>
+        <div className="small lado-pie" style={{ color: 'var(--tablero-tit)' }}>{empresa.razonSocial} · {empresa.direccion}</div>
+        <div className="franja" aria-hidden="true" />
+      </aside>
+      <main className="login-form">
+        <Card pad>
+          <div className="row" style={{ marginBottom: 18 }}>
+            <div className="grow"><h2 style={{ fontFamily: 'var(--f-cond)', fontSize: 26, fontWeight: 600 }}>{sub || 'Ingresar'}</h2></div>
+            <button className="icon-btn" onClick={() => setPref(oscuro ? 'claro' : 'oscuro')} aria-label="Cambiar tema">{oscuro ? <Sun /> : <Moon />}</button>
+          </div>
+          {children}
+        </Card>
+      </main>
     </div>
   )
 }

@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Plus, Pencil, PackagePlus, PackageMinus, SlidersHorizontal, FileText, Power } from 'lucide-react'
 import { useApp } from '../lib/store'
-import { conStock, stockDe, puede, nombre } from '../lib/domain'
-import { CATEGORIAS, UNIDADES } from '../lib/catalogs'
+import { conStock, stockDe, puede, nombre, veTodo } from '../lib/domain'
+import { CATEGORIAS, UNIDADES, REGLAS } from '../lib/catalogs'
 import { fmtMoney, fmtNum, fmtDate, hoy, matches, nextCode } from '../lib/utils'
 import { nuevoPDF } from '../lib/export'
 import { Badge, Btn, Card, CardHead, DataTable, Empty, Field, Input, Modal, PageHead, Select, Textarea, useForm, useToast } from '../components/ui'
@@ -87,7 +87,7 @@ export function MaterialForm() {
         <div className="grid g2">
           <Field label="Nombre" req err={f.errs.nombre} className="span2"><Input value={f.v.nombre} onChange={f.set('nombre')} invalid={f.errs.nombre} /></Field>
           <Field label="Descripción" hint="Detalle técnico breve (marca, especificación, uso)." className="span2"><Textarea value={f.v.descripcion} onChange={f.set('descripcion')} /></Field>
-          <Field label="Categoría" req err={f.errs.categoria}><Select placeholder="Seleccionar…" value={f.v.categoria} onChange={(e) => f.setV({ ...f.v, categoria: e.target.value, subcategoria: '' })} options={CATEGORIAS.map((c) => c.nombre)} invalid={f.errs.categoria} /></Field>
+          <Field label="Categoría" req err={f.errs.categoria}><Select placeholder="Seleccionar…" value={f.v.categoria} onChange={(e) => { const cm = CATEGORIAS.find((c) => c.nombre === e.target.value)?.minimo; f.setV({ ...f.v, categoria: e.target.value, subcategoria: '', existenciaMinima: !actual && cm !== '' && cm !== undefined ? cm : f.v.existenciaMinima }) }} options={CATEGORIAS.map((c) => c.nombre)} invalid={f.errs.categoria} /></Field>
           <Field label="Subcategoría"><Select placeholder="Seleccionar…" value={f.v.subcategoria} onChange={f.set('subcategoria')} options={subcats} /></Field>
           <Field label="Unidad de medida" req err={f.errs.unidad}><Select placeholder="Seleccionar…" value={f.v.unidad} onChange={f.set('unidad')} options={UNIDADES} /></Field>
           <Field label="Proveedor habitual"><Select placeholder="Sin asignar" value={f.v.proveedorId} onChange={f.set('proveedorId')} options={data.proveedores.map((p) => ({ value: p.id, label: p.nombre }))} /></Field>
@@ -172,13 +172,13 @@ export function MovimientoModal({ tipo: tipoInicial, materialId, servicioId, pro
   const f = useForm({ tipo: tipoInicial, materialId: materialId || '', cantidad: '', fecha: hoy(), proveedorId: '', comprobante: '', valorUnitario: '', proyectoId: proyectoId || '', servicioId: servicioId || '', motivo: '', observaciones: '' })
   const mat = data.materiales.find((m) => m.id === f.v.materialId)
   const st = mat ? stockDe(mat, data.movimientos, data.reservas) : null
-  const tecnico = usuario.rol === 'Técnico'
+  const tecnico = !veTodo(usuario)
   const servicios = data.servicios.filter((s) => !['Cancelado'].includes(s.estado) && (!tecnico || s.tecnicoId === usuario.id))
   const guardar = () => {
     if (!f.validar({ materialId: 'Seleccione un material.', cantidad: 'Indique la cantidad.', fecha: 'Indique la fecha.', ...(f.v.tipo === 'Ajuste' ? { motivo: 'Indique el motivo del ajuste.' } : {}) })) return
     const c = Number(f.v.cantidad)
     if (!c || (f.v.tipo !== 'Ajuste' && c < 0)) return f.setErrs({ cantidad: 'Cantidad inválida.' })
-    if (f.v.tipo === 'Salida' && st && c > st.fisico) return f.setErrs({ cantidad: `No hay stock suficiente (físico: ${st.fisico}).` })
+    if (f.v.tipo === 'Salida' && st && c > st.fisico && !REGLAS.permitirSalidaSinStock) return f.setErrs({ cantidad: `No hay stock suficiente (físico: ${st.fisico}).` })
     const rec = { ...f.v, cantidad: c }
     if (f.v.tipo !== 'Entrada') { delete rec.proveedorId; delete rec.valorUnitario }
     add('movimientos', rec, `${f.v.tipo} de material`)
@@ -220,7 +220,7 @@ export function Movimientos({ tipo }) {
   const [q, setQ] = useState('')
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
-  const tecnico = usuario.rol === 'Técnico'
+  const tecnico = !veTodo(usuario)
   const tipos = tipo === 'Entrada' ? ['Entrada', 'Devolución'] : ['Salida']
   const movs = data.movimientos.filter((m) => tipos.includes(m.tipo) && (!tecnico || m.creadoPor === usuario.id) &&
     (!desde || m.fecha >= desde) && (!hasta || m.fecha <= hasta) && matches(q, nombre(data.materiales, m.materialId), m.motivo, m.comprobante))

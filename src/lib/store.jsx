@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, MODO, BUCKET } from './supabase'
-import { EMPRESA_DEFAULT } from './catalogs'
+import { EMPRESA_DEFAULT, BRANDING_DEFAULT, aplicarConfig } from './catalogs'
 import { uid, ahoraISO, hoy, blobToDataURL } from './utils'
 
 export const COLECCIONES = [
   'materiales', 'movimientos', 'reservas', 'proyectos', 'servicios', 'solicitudes',
-  'herramientas', 'prestamos', 'clientes', 'proveedores', 'comprobantes', 'documentos',
+  'herramientas', 'prestamos', 'clientes', 'proveedores', 'comprobantes', 'documentos', 'cotizaciones',
   'dashboards', 'fuentes_datos', 'auditoria', 'config', 'notificaciones_leidas',
 ]
 const LOCAL_KEY = 'sieler.datos.v2'
@@ -209,6 +209,30 @@ export function AppProvider({ children }) {
     return 'sb:' + path
   }, [])
 
+  // ---------- Configuración (catálogos, permisos, reglas, notificaciones, marca) ----------
+  const cfgDe = (id) => data.config.find((c) => c.id === id)
+  const versionCfg = useMemo(() => {
+    const quitar = (o) => { if (!o) return {}; const { id, creadoEn, creadoPor, actualizadoEn, ...r } = o; return r }
+    aplicarConfig({ catalogos: quitar(cfgDe('catalogos')), permisos: quitar(cfgDe('permisos')), reglas: quitar(cfgDe('reglas')), notificaciones: quitar(cfgDe('notificaciones')) })
+    return Math.random()
+  }, [data.config]) // eslint-disable-line
+  const branding = useMemo(() => ({ ...BRANDING_DEFAULT, ...(cfgDe('branding') || {}) }), [data.config]) // eslint-disable-line
+  useEffect(() => {
+    const r = document.documentElement.style
+    if (branding.color) r.setProperty('--marca', branding.color); else r.removeProperty('--marca')
+    if (branding.acento) r.setProperty('--acento', branding.acento); else r.removeProperty('--acento')
+    document.title = `${branding.nombre} · ${branding.subtitulo || 'Gestión'}`
+  }, [branding])
+  const guardarConfig = useCallback((id, valor, audit) => {
+    const actual = dataRef.current.config.find((c) => c.id === id)
+    if (actual) {
+      const rec = { ...valor, id, actualizadoEn: ahoraISO() }
+      setData((d) => ({ ...d, config: d.config.map((r) => (r.id === id ? rec : r)) }))
+      escribirNube('config', rec)
+      if (audit) auditar(audit, `config:${id}`)
+    } else add('config', { ...valor, id }, audit)
+  }, [add, auditar]) // eslint-disable-line
+
   // ---------- Config empresa ----------
   const empresa = useMemo(() => ({ ...EMPRESA_DEFAULT, ...(data.config.find((c) => c.id === 'empresa') || {}) }), [data.config])
   const guardarEmpresa = useCallback((patch) => {
@@ -244,7 +268,7 @@ export function AppProvider({ children }) {
 
   const value = {
     modo: MODO, estado, recuperando, setRecuperando, error, setError, data, usuario, perfil, session, empresa,
-    add, update, remove, auditar, guardarUsuario, subirArchivo, guardarEmpresa,
+    add, update, remove, auditar, guardarUsuario, subirArchivo, guardarEmpresa, guardarConfig, branding, versionCfg,
     loginLocal, logout, recargar: cargarNube, importarLocal,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

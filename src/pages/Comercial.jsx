@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Plus, Pencil, Power, FileText, Ban, PenLine, Send, Copy } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { nombre } from '../lib/domain'
-import { CONDICIONES_IVA, TIPOS_PERSONA, PROVINCIAS, LETRAS, TIPOS_COMPROBANTE, ALICUOTAS, CONDICIONES_VENTA, ESTADOS_COMPROBANTE, TIPOS_DOCUMENTO, SUBTIPOS_PERSONAL, ESTADOS_DOCUMENTO } from '../lib/catalogs'
+import { REGLAS, CONDICIONES_IVA, TIPOS_PERSONA, PROVINCIAS, LETRAS, TIPOS_COMPROBANTE, ALICUOTAS, CONDICIONES_VENTA, ESTADOS_COMPROBANTE, TIPOS_DOCUMENTO, SUBTIPOS_PERSONAL, ESTADOS_DOCUMENTO } from '../lib/catalogs'
 import { fmtDate, fmtDateTime, fmtMoney, hoy, matches, nextCode } from '../lib/utils'
 import { nuevoPDF } from '../lib/export'
 import { Badge, Btn, Card, CardHead, Confirm, DataTable, Empty, Field, Input, Kpi, Modal, PageHead, Select, Textarea, useForm, useToast } from '../components/ui'
@@ -116,6 +116,8 @@ export function TerceroDetalle({ tipo }) {
           </div>
         </Card>
         {esCli ? <>
+          <Card><CardHead title={`Cotizaciones (${data.cotizaciones.filter((x) => x.clienteId === id).length})`}><Btn size="sm" icon={Plus} to={`/cotizaciones/nueva?cliente=${id}`}>Nueva cotización</Btn></CardHead>
+            <DataTable rows={data.cotizaciones.filter((x) => x.clienteId === id)} onRow={(x) => nav(`/cotizaciones/${x.id}`)} empty="Sin cotizaciones." columns={[{ key: 'codigo', label: 'Número' }, { key: 'titulo', label: 'Cotización', primary: true }, { key: 'total', label: 'Total', right: true, render: (x) => fmtMoney(x.total, empresa.moneda) }, { key: 'estado', label: 'Estado', render: (x) => <Badge>{x.estado}</Badge> }]} /></Card>
           <Card><CardHead title={`Proyectos (${proyectos.length})`}><Btn size="sm" icon={Plus} to="/proyectos/nuevo">Nuevo</Btn></CardHead>
             <DataTable rows={proyectos} onRow={(x) => nav(`/proyectos/${x.id}`)} empty="Sin proyectos." columns={[{ key: 'codigo', label: 'Código' }, { key: 'nombre', label: 'Proyecto', primary: true }, { key: 'estado', label: 'Estado', render: (x) => <Badge>{x.estado}</Badge> }]} /></Card>
           <Card><CardHead title={`Servicios (${servicios.length})`} />
@@ -295,7 +297,7 @@ export function Contratos() {
   const [tipo, setTipo] = useState('')
   const [est, setEst] = useState('')
   const h = hoy()
-  const rows = data.documentos.map((d) => (d.estado !== 'Firmado' && d.estado !== 'Cancelado' && d.vigenciaHasta && d.vigenciaHasta < h ? { ...d, estado: 'Vencido' } : d))
+  const rows = data.documentos.map((d) => (REGLAS.documentosVencenSolos && d.estado !== 'Firmado' && d.estado !== 'Cancelado' && d.vigenciaHasta && d.vigenciaHasta < h ? { ...d, estado: 'Vencido' } : d))
     .filter((d) => (!tipo || d.tipo === tipo) && (!est || d.estado === est) && matches(q, d.titulo, d.codigo, nombre(data.clientes, d.clienteId), nombre(data.usuarios, d.usuarioId)))
   return (
     <>
@@ -448,6 +450,7 @@ export function ContratoDetalle() {
             {d.monto && <div><span>Monto</span><b>{fmtMoney(d.monto, empresa.moneda)}</b></div>}
             {d.vigenciaHasta && <div><span>Vigencia</span><b>{fmtDate(d.vigenciaDesde)} – {fmtDate(d.vigenciaHasta)}</b></div>}
             {d.proyectoId && <div><span>Proyecto</span><b>{nombre(data.proyectos, d.proyectoId)}</b></div>}
+            {d.cotizacionId && <div><span>Cotización</span><b><a href={`#/cotizaciones/${d.cotizacionId}`}>{nombre(data.cotizaciones, d.cotizacionId, 'codigo')}</a></b></div>}
             {d.motivoCancelacion && <div><span>Motivo de cancelación</span><b>{d.motivoCancelacion}</b></div>}
           </div>
           <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, background: 'var(--surface-2)', padding: 16, borderRadius: 10 }}>{d.cuerpo}</div>

@@ -5,6 +5,7 @@ import {
   Filter, BarChart3, LineChart, PieChart, Table2, Gauge, Hash, Type, CalendarRange, ListFilter, Rows3, AreaChart, BarChartHorizontal, BarChartBig,
 } from 'lucide-react'
 import { useApp } from '../../lib/store'
+import { puede } from '../../lib/domain'
 import { ROLES } from '../../lib/catalogs'
 import { uid } from '../../lib/utils'
 import { listarFuentes, obtenerFuente, ejecutarFuente, camposDe, puedeVerFuente } from '../../lib/bi/fuentes'
@@ -100,7 +101,7 @@ export function Dashboards() {
 function NuevoDashboard({ onClose, onCrear }) {
   const [nombre, setNombre] = useState('')
   const { usuario } = useApp()
-  const plantillas = Object.entries(PLANTILLAS).filter(([, p]) => !p.roles || p.roles.includes(usuario.rol))
+  const plantillas = Object.entries(PLANTILLAS).filter(([, p]) => !p.perm || puede(usuario, p.perm))
   return (
     <Modal size="lg" title="Nuevo dashboard" onClose={onClose}>
       <div className="stack">

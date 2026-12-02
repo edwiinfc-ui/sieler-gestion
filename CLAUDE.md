@@ -15,7 +15,9 @@ App React + Vite. Datos en Supabase (o modo local si no hay variables). Publicac
 - Colores solo con variables CSS de `src/styles.css` (tema claro/oscuro).
 - Toda tabla usa `DataTable` (se vuelve tarjetas en celular); formularios con `Field`/`useForm`.
 - Todo cambio de datos pasa por `add`/`update`/`remove` de `useApp()` con mensaje de auditoría.
-- Permisos por rol en `src/lib/domain.js` (`puede`) y en `NAV` de `src/components/Layout.jsx`.
+- Permisos: claves en `PERMISOS` (`src/lib/catalogs.js`), editables por rol en Configuración → Roles y permisos. Usar `puede(usuario, 'clave')` y `veTodo(usuario)`; nunca comparar `usuario.rol` salvo 'Administrador'. Cada ítem de `NAV` lleva `perm`.
+- Catálogos (categorías, unidades, estados, tipos de servicio, condiciones de venta, roles), reglas y notificaciones son valores "vivos" de `catalogs.js` que `aplicarConfig()` reemplaza con los registros `config` (ids: catalogos, permisos, reglas, notificaciones, branding). Los estados con lógica (Finalizado, Cancelado, etc.) no se pueden borrar.
+- Identidad visual "Tablero": sidebar grafito (`--tablero`), acento amarillo (`--acento`), color de marca (`--marca`) configurable, IBM Plex Sans / Condensed. Sin mayúsculas en rótulos, superficies planas con borde.
 
 ## Dashboards (BI)
 - Fuentes del sistema en `src/lib/bi/fuentes.js` (`BASES`): campos con nombre legible y tipo. Para exponer un dato nuevo, agregarlo ahí.

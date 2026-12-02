@@ -1,17 +1,14 @@
 import { hoy } from './utils'
+import { PERMISOS_ROL, NOTIF } from './catalogs'
 
-// ---------- Permisos ----------
-const P = {
-  Administrador: '*',
-  Gestor: ['proyectos', 'servicios', 'solicitudes.aprobar', 'clientes', 'facturacion', 'contratos', 'proveedores', 'auditoria', 'informes', 'inventario.movimientos', 'reservas', 'patrimonio', 'materiales', 'dashboards'],
-  'Responsable de inventario': ['materiales', 'inventario.movimientos', 'reservas', 'inventario.fisico', 'proveedores', 'patrimonio', 'solicitudes.aprobar', 'dashboards'],
-  Técnico: ['salidas.propias', 'solicitar', 'servicios.ejecutar', 'dashboards'],
-}
+// ---------- Permisos (configurables en Configuración → Permisos) ----------
 export function puede(usuario, permiso) {
   if (!usuario) return false
-  const p = P[usuario.rol]
-  return p === '*' || (Array.isArray(p) && p.includes(permiso))
+  if (usuario.rol === 'Administrador') return true
+  return (PERMISOS_ROL[usuario.rol] || []).includes(permiso)
 }
+export const puedeAlguno = (usuario, lista) => !lista || lista.some((p) => puede(usuario, p))
+export const veTodo = (usuario) => puede(usuario, 'operacion.todos')
 
 // ---------- Stock ----------
 export function stockDe(material, movimientos, reservas) {
@@ -29,7 +26,7 @@ export function stockDe(material, movimientos, reservas) {
   let nivel = 'Normal'
   if (disponible <= 0) nivel = 'Agotado'
   else if (min > 0 && disponible <= min) nivel = 'Crítico'
-  else if (min > 0 && disponible <= min * 1.5) nivel = 'Atención'
+  else if (min > 0 && disponible <= min * (1 + (Number(NOTIF.umbralAtencion) || 0) / 100)) nivel = 'Atención'
   return { fisico, reservado, disponible, nivel, valor: fisico * Number(material.valorUnitario || 0) }
 }
 
@@ -40,27 +37,35 @@ export function conStock(data) {
 // ---------- Alertas ----------
 export function calcularAlertas(data, usuario) {
   const out = []
-  for (const m of conStock(data)) {
+  if (NOTIF.stockBajo) for (const m of conStock(data)) {
     if (m.activo === false) continue
     if (m.nivel === 'Agotado' || m.nivel === 'Crítico')
       out.push({ id: 'st-' + m.id, tipo: 'Stock bajo mínimo', nivel: m.nivel === 'Agotado' ? 'critical' : 'warning', texto: `${m.nombre}: disponible ${m.disponible} ${m.unidad || ''} (mínimo ${m.existenciaMinima || 0})`, ruta: `/inventario/materiales/${m.id}` })
   }
   const h = hoy()
-  for (const p of data.prestamos) {
-    if (!p.fechaDevolucionReal && p.fechaDevolucionPrevista && p.fechaDevolucionPrevista < h) {
+  const aviso = new Date(); aviso.setDate(aviso.getDate() + Number(NOTIF.diasAvisoPrestamo || 0))
+  const hAviso = aviso.toISOString().slice(0, 10)
+  if (NOTIF.prestamosVencidos) for (const p of data.prestamos) {
+    if (!p.fechaDevolucionReal && p.fechaDevolucionPrevista && p.fechaDevolucionPrevista <= hAviso) {
       const her = data.herramientas.find((x) => x.id === p.herramientaId)
       const resp = data.usuarios.find((x) => x.id === p.responsableId)
-      out.push({ id: 'pr-' + p.id, tipo: 'Préstamo de herramienta vencido', nivel: 'critical', texto: `${her?.nombre || 'Herramienta'} — ${resp?.nombre || ''} (debía devolverse ${p.fechaDevolucionPrevista.split('-').reverse().join('/')})`, ruta: '/patrimonio' })
+      out.push({ id: 'pr-' + p.id, tipo: p.fechaDevolucionPrevista < h ? 'Préstamo de herramienta vencido' : 'Préstamo por vencer', nivel: p.fechaDevolucionPrevista < h ? 'critical' : 'warning', texto: `${her?.nombre || 'Herramienta'} — ${resp?.nombre || ''} (debía devolverse ${p.fechaDevolucionPrevista.split('-').reverse().join('/')})`, ruta: '/patrimonio' })
     }
   }
-  if (puede(usuario, 'solicitudes.aprobar')) {
+  if (NOTIF.solicitudesPendientes && puede(usuario, 'solicitudes.aprobar')) {
     for (const s of data.solicitudes.filter((s) => s.estado === 'Pendiente')) {
       const sol = data.usuarios.find((u) => u.id === s.solicitanteId)
       out.push({ id: 'so-' + s.id, tipo: 'Solicitud de materiales pendiente', nivel: 'info', texto: `${s.codigo || ''} de ${sol?.nombre || '—'} (${(s.items || []).length} ítems)`, ruta: '/solicitudes' })
     }
   }
-  for (const d of data.documentos.filter((d) => d.estado === 'Pendiente de firma')) {
+  if (NOTIF.firmasPendientes && puede(usuario, 'contratos')) for (const d of data.documentos.filter((d) => d.estado === 'Pendiente de firma')) {
     out.push({ id: 'do-' + d.id, tipo: 'Documento pendiente de firma', nivel: 'info', texto: d.titulo, ruta: `/contratos/${d.id}` })
+  }
+  if (NOTIF.proyectosAtrasados) for (const p of data.proyectos.filter((p) => p.fechaPrevista && p.fechaPrevista < h && !['Finalizado', 'Cancelado'].includes(p.estado) && (veTodo(usuario) || p.responsableId === usuario?.id))) {
+    out.push({ id: 'pa-' + p.id, tipo: 'Proyecto atrasado', nivel: 'warning', texto: `${p.codigo} · ${p.nombre} (fin previsto ${p.fechaPrevista.split('-').reverse().join('/')})`, ruta: `/proyectos/${p.id}` })
+  }
+  if (NOTIF.serviciosSinAsignar && puede(usuario, 'servicios')) for (const s of data.servicios.filter((s) => !s.tecnicoId && !['Finalizado', 'Cancelado'].includes(s.estado))) {
+    out.push({ id: 'sa-' + s.id, tipo: 'Servicio sin técnico', nivel: 'info', texto: `${s.codigo} · ${s.tipo} (${s.fecha?.split('-').reverse().join('/') || ''})`, ruta: `/servicios/${s.id}` })
   }
   return out
 }

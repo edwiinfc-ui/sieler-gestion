@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Plus, Pencil, Play, CheckCircle2, XCircle, FileText, PackageMinus, MapPin, Phone, Trash2, Undo2, UserCheck } from 'lucide-react'
 import { useApp, archivoADataURL } from '../lib/store'
-import { conStock, puede, nombre, stockDe } from '../lib/domain'
-import { ESTADOS_PROYECTO, ESTADOS_SERVICIO, TIPOS_SERVICIO, ESTADOS_HERRAMIENTA } from '../lib/catalogs'
+import { conStock, puede, nombre, stockDe, veTodo } from '../lib/domain'
+import { ESTADOS_PROYECTO, ESTADOS_SERVICIO, TIPOS_SERVICIO, ESTADOS_HERRAMIENTA, REGLAS } from '../lib/catalogs'
 import { fmtDate, fmtDateTime, fmtMoney, fmtNum, hoy, matches, nextCode, ahoraISO } from '../lib/utils'
 import { nuevoPDF } from '../lib/export'
 import { Badge, Btn, Card, CardHead, Confirm, DataTable, Empty, Field, Input, Modal, PageHead, PhotoInput, Select, SignaturePad, StoredImg, Textarea, useForm, useToast } from '../components/ui'
@@ -19,7 +19,7 @@ export function Proyectos() {
   const [q, setQ] = useState('')
   const [est, setEst] = useState('')
   const [cli, setCli] = useState('')
-  const tecnico = usuario.rol === 'Técnico'
+  const tecnico = !veTodo(usuario)
   const rows = data.proyectos.filter((p) => (!tecnico || p.responsableId === usuario.id || data.servicios.some((s) => s.proyectoId === p.id && s.tecnicoId === usuario.id)) &&
     (!est || p.estado === est) && (!cli || p.clienteId === cli) && matches(q, p.nombre, p.codigo, p.direccion))
   return (
@@ -123,7 +123,7 @@ export function ProyectoDetalle() {
             <div><span>Fin previsto</span><b>{fmtDate(p.fechaPrevista)}</b></div>
             {p.fechaReal && <div><span>Finalizado</span><b>{fmtDate(p.fechaReal)}</b></div>}
             <div><span>Dirección</span><b>{p.direccion ? <a href={`https://maps.google.com/?q=${encodeURIComponent(p.direccion)}`} target="_blank" rel="noreferrer">{p.direccion}</a> : '—'}</b></div>
-            {!(usuario.rol === 'Técnico') && <>
+            {puede(usuario, 'datos.comerciales') && <>
               <div><span>Presupuesto</span><b>{p.presupuesto ? fmtMoney(p.presupuesto, empresa.moneda) : '—'}</b></div>
               <div><span>Costo de materiales</span><b>{fmtMoney(costo, empresa.moneda)}</b></div>
               <div><span>Facturado</span><b>{fmtMoney(facturado, empresa.moneda)}</b></div>
@@ -142,7 +142,7 @@ export function ProyectoDetalle() {
               { key: 'fecha', label: 'Fecha', render: (r) => fmtDate(r.fecha) }, { key: 'estado', label: 'Estado', render: (r) => <Badge>{r.estado}</Badge> }]} />}
             {tab === 'materiales' && <DataTable rows={mats} empty="Todavía no se usaron materiales en este proyecto." columns={[
               { key: 'nombre', label: 'Material', primary: true }, { key: 'cantidad', label: 'Cantidad neta', right: true, render: (r) => `${fmtNum(r.cantidad)} ${r.unidad || ''}` },
-              ...(usuario.rol === 'Técnico' ? [] : [{ key: 'costo', label: 'Costo', right: true, value: (r) => r.cantidad * r.valor, render: (r) => fmtMoney(r.cantidad * r.valor, empresa.moneda) }])]} />}
+              ...(!puede(usuario, 'datos.comerciales') ? [] : [{ key: 'costo', label: 'Costo', right: true, value: (r) => r.cantidad * r.valor, render: (r) => fmtMoney(r.cantidad * r.valor, empresa.moneda) }])]} />}
             {tab === 'reservas' && <DataTable rows={reservas} empty="Sin reservas activas." columns={[
               { key: 'm', label: 'Material', primary: true, value: (r) => nombre(data.materiales, r.materialId) }, { key: 'cantidad', label: 'Cantidad', right: true }, { key: 'fecha', label: 'Fecha', render: (r) => fmtDate(r.fecha) }]} />}
             {tab === 'documentos' && <DataTable rows={docs} onRow={(r) => nav(`/contratos/${r.id}`)} empty="Sin contratos ni actas vinculados." columns={[
@@ -164,7 +164,7 @@ export function Servicios() {
   const [est, setEst] = useState('')
   const [tec, setTec] = useState('')
   const [desde, setDesde] = useState('')
-  const tecnico = usuario.rol === 'Técnico'
+  const tecnico = !veTodo(usuario)
   const rows = data.servicios.filter((s) => (!tecnico || s.tecnicoId === usuario.id) && (!est || s.estado === est) && (!tec || s.tecnicoId === tec) && (!desde || s.fecha >= desde) &&
     matches(q, s.codigo, s.tipo, s.direccion, nombre(data.clientes, s.clienteId)))
   return (
@@ -247,6 +247,9 @@ export function ServicioDetalle() {
   const gest = puede(usuario, 'servicios')
   const puedeEjecutar = (esMio || gest) && !['Finalizado', 'Cancelado'].includes(s.estado)
   const movs = data.movimientos.filter((m) => m.servicioId === id && (m.tipo === 'Salida' || m.tipo === 'Devolución'))
+  const bloqueoFin = !trabajo.trim() ? 'Falta describir el trabajo realizado. Completalo antes de finalizar.'
+    : REGLAS.firmaObligatoria && !s.firma ? 'La firma del cliente es obligatoria para finalizar (regla configurada por el administrador).'
+    : (s.fotos?.length || 0) < Number(REGLAS.fotosMinimas || 0) ? `Hay que cargar al menos ${REGLAS.fotosMinimas} foto(s) antes de finalizar.` : ''
   const guardarTrabajo = () => { if (trabajo !== (s.trabajoRealizado || '')) { update('servicios', id, { trabajoRealizado: trabajo }); toast('Guardado.') } }
 
   const pdf = async () => {
@@ -354,9 +357,9 @@ export function ServicioDetalle() {
       {mov && <MovimientoModal tipo={mov} servicioId={id} proyectoId={s.proyectoId} onClose={() => setMov(null)} />}
       {firmar && <FirmaModal cliente={cliente} onClose={() => setFirmar(false)} onOk={(firma) => { update('servicios', id, { firma }, 'Firma de conformidad del cliente'); setFirmar(false); toast('Firma registrada.') }} />}
       {finalizar && <Confirm title="Finalizar servicio" okLabel="Finalizar"
-        text={!trabajo.trim() ? 'Falta describir el trabajo realizado. Completalo antes de finalizar.' : !s.firma ? 'El cliente todavía no firmó la conformidad. ¿Finalizar igual?' : '¿Confirmás que el servicio está terminado?'}
+        text={bloqueoFin || (!s.firma ? 'El cliente todavía no firmó la conformidad. ¿Finalizar igual?' : '¿Confirmás que el servicio está terminado?')}
         onCancel={() => setFinalizar(false)}
-        onOk={() => { if (!trabajo.trim()) return setFinalizar(false); update('servicios', id, { estado: 'Finalizado', fin: ahoraISO(), trabajoRealizado: trabajo }, 'Finalización de servicio'); setFinalizar(false); toast('Servicio finalizado.') }} />}
+        onOk={() => { if (bloqueoFin) return setFinalizar(false); update('servicios', id, { estado: 'Finalizado', fin: ahoraISO(), trabajoRealizado: trabajo }, 'Finalización de servicio'); setFinalizar(false); toast('Servicio finalizado.') }} />}
       {cancelar && <Confirm danger title="Cancelar servicio" okLabel="Cancelar servicio" text="El servicio quedará cancelado." pedirMotivo="Motivo de la cancelación" onCancel={() => setCancelar(false)}
         onOk={(motivo) => { update('servicios', id, { estado: 'Cancelado', motivoCancelacion: motivo }, 'Cancelación de servicio', motivo); setCancelar(false) }} />}
     </>
@@ -395,7 +398,7 @@ export function SolicitarMateriales() {
   const [proyectoId, setProyectoId] = useState('')
   const [obs, setObs] = useState('')
   const [err, setErr] = useState('')
-  const tecnico = usuario.rol === 'Técnico'
+  const tecnico = !veTodo(usuario)
   const mats = conStock(data).filter((m) => m.activo !== false)
   const misSol = data.solicitudes.filter((s) => s.solicitanteId === usuario.id).sort((a, b) => String(b.creadoEn).localeCompare(a.creadoEn))
   const enviar = () => {
@@ -403,8 +406,10 @@ export function SolicitarMateriales() {
     if (!ok.length) return setErr('Agregá al menos un material con cantidad.')
     if (!servicioId && !proyectoId) return setErr('Indicá para qué servicio o proyecto son los materiales.')
     const s = data.servicios.find((x) => x.id === servicioId)
-    add('solicitudes', { codigo: nextCode(data.solicitudes, 'SOL-'), solicitanteId: usuario.id, servicioId, proyectoId: proyectoId || s?.proyectoId || '', fecha: hoy(), items: ok.map((i) => ({ ...i, cantidad: Number(i.cantidad) })), observaciones: obs, estado: 'Pendiente' }, 'Solicitud de materiales')
-    toast('Solicitud enviada. Te avisamos cuando la aprueben.')
+    const valor = ok.reduce((a, i) => a + Number(i.cantidad) * Number(data.materiales.find((m) => m.id === i.materialId)?.valorUnitario || 0), 0)
+    const auto = Number(REGLAS.autoAprobarHasta) > 0 && valor <= Number(REGLAS.autoAprobarHasta)
+    add('solicitudes', { codigo: nextCode(data.solicitudes, 'SOL-'), solicitanteId: usuario.id, servicioId, proyectoId: proyectoId || s?.proyectoId || '', fecha: hoy(), items: ok.map((i) => ({ ...i, cantidad: Number(i.cantidad) })), observaciones: obs, valorEstimado: valor, estado: auto ? 'Aprobada' : 'Pendiente', aprobadoPor: auto ? 'auto' : undefined }, auto ? 'Solicitud de materiales (aprobada automáticamente)' : 'Solicitud de materiales')
+    toast(auto ? 'Solicitud aprobada automáticamente. Retirá los materiales en el depósito.' : 'Solicitud enviada. Te avisamos cuando la aprueben.')
     setItems([{ materialId: '', cantidad: '' }]); setObs(''); setErr('')
   }
   return (
@@ -482,7 +487,7 @@ export function Solicitudes() {
         <TablaSolicitudes rows={rows} acciones={aprueba ? (s) => (
           <div className="row">
             {s.estado === 'Pendiente' && <><Btn size="sm" onClick={() => update('solicitudes', s.id, { estado: 'Aprobada', aprobadoPor: usuario.id }, 'Aprobación de solicitud')}>Aprobar</Btn><Btn size="sm" variant="ghost" onClick={() => setRechazar(s)}>Rechazar</Btn></>}
-            {(s.estado === 'Aprobada' || s.estado === 'Pendiente') && <Btn size="sm" variant="primary" onClick={() => entregar(s)}>Entregar</Btn>}
+            {(s.estado === 'Aprobada' || (s.estado === 'Pendiente' && !REGLAS.entregaRequiereAprobacion)) && <Btn size="sm" variant="primary" onClick={() => entregar(s)}>Entregar</Btn>}
           </div>) : null} />
       </Card>
       {rechazar && <Confirm danger title="Rechazar solicitud" okLabel="Rechazar" text={`Solicitud ${rechazar.codigo}`} pedirMotivo="Motivo del rechazo" onCancel={() => setRechazar(null)}
@@ -502,7 +507,7 @@ export function Patrimonio() {
   const [prestar, setPrestar] = useState(null)
   const [devolver, setDevolver] = useState(null)
   const gest = puede(usuario, 'patrimonio')
-  const tecnico = usuario.rol === 'Técnico'
+  const tecnico = !veTodo(usuario)
   const herrs = data.herramientas.filter((h) => (!tecnico || h.responsableId === usuario.id) && (!est || h.estado === est) && matches(q, h.nombre, h.codigoPatrimonial, h.marca, h.numeroSerie))
   const prest = data.prestamos.filter((p) => !tecnico || p.responsableId === usuario.id).sort((a, b) => String(b.fechaEntrega).localeCompare(a.fechaEntrega))
   const h0 = hoy()
