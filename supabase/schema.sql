@@ -75,7 +75,7 @@ create policy registros_editar on public.registros for update to authenticated
 -- Borrar: solo administradores (y cada uno sus dashboards / notificaciones leídas)
 drop policy if exists registros_borrar on public.registros;
 create policy registros_borrar on public.registros for delete to authenticated
-  using (public.es_admin() or (public.es_activo() and coleccion in ('dashboards', 'notificaciones_leidas')));
+  using (public.es_admin() or (public.es_activo() and coleccion in ('dashboards', 'fuentes_datos', 'notificaciones_leidas')));
 
 -- 6) Archivos (fotos de servicios) en Storage, bucket privado
 insert into storage.buckets (id, name, public) values ('archivos', 'archivos', false) on conflict (id) do nothing;

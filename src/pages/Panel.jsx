@@ -1,13 +1,39 @@
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Wrench, ShoppingCart } from 'lucide-react'
+import { Plus, Wrench, ShoppingCart, LayoutDashboard, Pencil } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { conStock, calcularAlertas, nombre } from '../lib/domain'
 import { CATEGORIAS, ESTADOS_PROYECTO, ESTADOS_SERVICIO } from '../lib/catalogs'
 import { fmtMoney, fmtDate, hoy } from '../lib/utils'
 import { Badge, Bars, Btn, Card, CardHead, DataTable, Donut, Field, Input, Kpi, PageHead, Select } from '../components/ui'
 
+const DashboardVista = lazy(() => import('./bi/Dashboards').then((m) => ({ default: m.DashboardVista })))
+
+function asignado(data, usuario) {
+  const p = data.config.find((c) => c.id === 'paneles')
+  if (!p) return null
+  const id = p.usuarios?.[usuario.id] || p.roles?.[usuario.rol] || p.todos
+  const d = id && data.dashboards.find((x) => x.id === id && Array.isArray(x.widgets))
+  return d || null
+}
+
 export default function Panel() {
+  const { data, usuario } = useApp()
+  const [estandar, setEstandar] = useState(false)
+  const d = asignado(data, usuario)
+  if (d && !estandar) return (
+    <div className="stack">
+      <PageHead title={d.nombre} desc={d.descripcion || 'Panel principal'}>
+        <Btn icon={LayoutDashboard} onClick={() => setEstandar(true)}>Panel estándar</Btn>
+        {(d.usuarioId === usuario.id || usuario.rol === 'Administrador' || (d.editores || []).includes(usuario.id)) && <Btn icon={Pencil} to={`/dashboards/${d.id}`}>Abrir / editar</Btn>}
+      </PageHead>
+      <Suspense fallback={<div className="muted">Cargando panel…</div>}><DashboardVista id={d.id} embebido /></Suspense>
+    </div>
+  )
+  return <PanelEstandar volver={d ? () => setEstandar(false) : null} />
+}
+
+function PanelEstandar({ volver }) {
   const { data, usuario, empresa } = useApp()
   const nav = useNavigate()
   const [f, setF] = useState({ desde: '', hasta: '', cliente: '', proyecto: '' })
@@ -38,6 +64,7 @@ export default function Panel() {
   return (
     <div className="stack">
       <PageHead title={`Hola, ${usuario.nombre.split(' ')[0]}`} desc={`Vista general de proyectos, servicios e inventario de ${empresa.razonSocial}.`}>
+        {volver && <Btn icon={LayoutDashboard} onClick={volver}>Volver a mi panel</Btn>}
         {tecnico ? <Btn variant="primary" icon={ShoppingCart} to="/solicitar-materiales">Solicitar materiales</Btn> : <>
           <Btn icon={Plus} to="/proyectos/nuevo">Proyecto</Btn>
           <Btn variant="primary" icon={Plus} to="/servicios/nuevo">Servicio</Btn>

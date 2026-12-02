@@ -23,7 +23,10 @@ const Servicios = L(op, 'Servicios'), ServicioForm = L(op, 'ServicioForm'), Serv
 const SolicitarMateriales = L(op, 'SolicitarMateriales'), Solicitudes = L(op, 'Solicitudes'), Patrimonio = L(op, 'Patrimonio')
 const Terceros = L(co, 'Terceros'), TerceroDetalle = L(co, 'TerceroDetalle'), Facturacion = L(co, 'Facturacion'), ComprobanteForm = L(co, 'ComprobanteForm')
 const Contratos = L(co, 'Contratos'), ContratoForm = L(co, 'ContratoForm'), ContratoDetalle = L(co, 'ContratoDetalle')
-const Alertas = L(se, 'Alertas'), Notificaciones = L(se, 'Notificaciones'), Auditoria = L(se, 'Auditoria'), Informes = L(se, 'Informes'), Dashboards = L(se, 'Dashboards')
+const Alertas = L(se, 'Alertas'), Notificaciones = L(se, 'Notificaciones'), Auditoria = L(se, 'Auditoria'), Informes = L(se, 'Informes')
+const bi = () => import('./pages/bi/Dashboards')
+const fu = () => import('./pages/bi/Fuentes')
+const Dashboards = L(bi, 'Dashboards'), DashboardRuta = L(bi, 'DashboardRuta'), PanelesPrincipales = L(bi, 'PanelesPrincipales'), Fuentes = L(fu, 'Fuentes'), FuenteEditor = L(fu, 'FuenteEditor')
 const Usuarios = L(ad, 'Usuarios'), Configuracion = L(ad, 'Configuracion'), Ayuda = L(ad, 'Ayuda')
 
 function Gate() {
@@ -44,6 +47,10 @@ function Rutas() {
         <Route element={<Layout />}>
           <Route index element={<Panel />} />
           <Route path="dashboards" element={<Dashboards />} />
+          <Route path="dashboards/fuentes" element={<Fuentes />} />
+          <Route path="dashboards/fuentes/:id" element={<FuenteEditor />} />
+          <Route path="dashboards/paneles" element={<PanelesPrincipales />} />
+          <Route path="dashboards/:id" element={<DashboardRuta />} />
           <Route path="inventario/materiales" element={<Materiales />} />
           <Route path="inventario/materiales/nuevo" element={<MaterialForm />} />
           <Route path="inventario/materiales/:id" element={<MaterialDetalle />} />

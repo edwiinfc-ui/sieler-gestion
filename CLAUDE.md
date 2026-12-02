@@ -16,3 +16,8 @@ App React + Vite. Datos en Supabase (o modo local si no hay variables). Publicac
 - Toda tabla usa `DataTable` (se vuelve tarjetas en celular); formularios con `Field`/`useForm`.
 - Todo cambio de datos pasa por `add`/`update`/`remove` de `useApp()` con mensaje de auditoría.
 - Permisos por rol en `src/lib/domain.js` (`puede`) y en `NAV` de `src/components/Layout.jsx`.
+
+## Dashboards (BI)
+- Fuentes del sistema en `src/lib/bi/fuentes.js` (`BASES`): campos con nombre legible y tipo. Para exponer un dato nuevo, agregarlo ahí.
+- Fórmulas: `src/lib/bi/formula.js` (parser propio, sin eval). Agregación/filtros: `src/lib/bi/consulta.js`. Gráficos: `src/components/bi/Grafico.jsx` (recharts, paleta categórica validada claro/oscuro).
+- Panel principal: registro `config` id `paneles` → { todos, roles: {Rol: id}, usuarios: {uid: id} }. Prioridad persona → rol → todos.
