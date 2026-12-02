@@ -1,0 +1,27 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+
+const Ctx = createContext(null)
+export const useTheme = () => useContext(Ctx)
+
+// preferencia: 'sistema' | 'claro' | 'oscuro'
+export function ThemeProvider({ children }) {
+  const [pref, setPref] = useState(() => localStorage.getItem('sieler.tema') || 'sistema')
+  const [sistemaOscuro, setSistemaOscuro] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)')
+    const h = (e) => setSistemaOscuro(e.matches)
+    mq.addEventListener('change', h)
+    return () => mq.removeEventListener('change', h)
+  }, [])
+
+  const oscuro = pref === 'oscuro' || (pref === 'sistema' && sistemaOscuro)
+  useEffect(() => {
+    document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
+    localStorage.setItem('sieler.tema', pref)
+    document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', oscuro ? '#0f1318' : '#1f6fd1'))
+  }, [oscuro, pref])
+
+  const ciclar = () => setPref((p) => (p === 'sistema' ? (oscuro ? 'claro' : 'oscuro') : p === 'claro' ? 'oscuro' : 'claro'))
+  return <Ctx.Provider value={{ pref, setPref, oscuro, ciclar }}>{children}</Ctx.Provider>
+}
