@@ -1,0 +1,102 @@
+import { StrictMode, Suspense, lazy } from 'react'
+import { createRoot } from 'react-dom/client'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import './styles.css'
+import { AppProvider, useApp } from './lib/store'
+import { ThemeProvider } from './lib/theme'
+import { ToastProvider } from './components/ui'
+import Layout from './components/Layout'
+import { LoginNube, LoginLocal, Pendiente, Cargando, NuevaClave } from './pages/Login'
+import Panel from './pages/Panel'
+
+const L = (f, n) => lazy(() => f().then((m) => ({ default: m[n] || m.default })))
+const im = () => import('./pages/Inventario')
+const op = () => import('./pages/Operacion')
+const co = () => import('./pages/Comercial')
+const se = () => import('./pages/Seguimiento')
+const ad = () => import('./pages/Admin')
+
+const Materiales = L(im, 'Materiales'), MaterialForm = L(im, 'MaterialForm'), MaterialDetalle = L(im, 'MaterialDetalle')
+const Movimientos = L(im, 'Movimientos'), Reservas = L(im, 'Reservas'), InventarioFisico = L(im, 'InventarioFisico'), Criticos = L(im, 'Criticos')
+const Proyectos = L(op, 'Proyectos'), ProyectoForm = L(op, 'ProyectoForm'), ProyectoDetalle = L(op, 'ProyectoDetalle')
+const Servicios = L(op, 'Servicios'), ServicioForm = L(op, 'ServicioForm'), ServicioDetalle = L(op, 'ServicioDetalle')
+const SolicitarMateriales = L(op, 'SolicitarMateriales'), Solicitudes = L(op, 'Solicitudes'), Patrimonio = L(op, 'Patrimonio')
+const Terceros = L(co, 'Terceros'), TerceroDetalle = L(co, 'TerceroDetalle'), Facturacion = L(co, 'Facturacion'), ComprobanteForm = L(co, 'ComprobanteForm')
+const Contratos = L(co, 'Contratos'), ContratoForm = L(co, 'ContratoForm'), ContratoDetalle = L(co, 'ContratoDetalle')
+const Alertas = L(se, 'Alertas'), Notificaciones = L(se, 'Notificaciones'), Auditoria = L(se, 'Auditoria'), Informes = L(se, 'Informes'), Dashboards = L(se, 'Dashboards')
+const Usuarios = L(ad, 'Usuarios'), Configuracion = L(ad, 'Configuracion'), Ayuda = L(ad, 'Ayuda')
+
+function Gate() {
+  const { modo, estado, usuario, error, recuperando } = useApp()
+  if (recuperando) return <NuevaClave />
+  if (modo === 'local') return usuario ? <Rutas /> : <LoginLocal />
+  if (estado === 'iniciando' || estado === 'cargando') return <Cargando />
+  if (estado === 'sin-sesion') return <LoginNube />
+  if (estado === 'pendiente') return <Pendiente />
+  if (estado === 'error') return <Cargando texto={'Error al conectar con la base de datos: ' + error} />
+  return usuario ? <Rutas /> : <Cargando />
+}
+
+function Rutas() {
+  return (
+    <Suspense fallback={<div className="muted" style={{ padding: 30 }}>Cargando…</div>}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Panel />} />
+          <Route path="dashboards" element={<Dashboards />} />
+          <Route path="inventario/materiales" element={<Materiales />} />
+          <Route path="inventario/materiales/nuevo" element={<MaterialForm />} />
+          <Route path="inventario/materiales/:id" element={<MaterialDetalle />} />
+          <Route path="inventario/materiales/:id/editar" element={<MaterialForm />} />
+          <Route path="inventario/entradas" element={<Movimientos tipo="Entrada" />} />
+          <Route path="inventario/salidas" element={<Movimientos tipo="Salida" />} />
+          <Route path="inventario/reservas" element={<Reservas />} />
+          <Route path="inventario/fisico" element={<InventarioFisico />} />
+          <Route path="inventario/criticos" element={<Criticos />} />
+          <Route path="proyectos" element={<Proyectos />} />
+          <Route path="proyectos/nuevo" element={<ProyectoForm />} />
+          <Route path="proyectos/:id" element={<ProyectoDetalle />} />
+          <Route path="proyectos/:id/editar" element={<ProyectoForm />} />
+          <Route path="servicios" element={<Servicios />} />
+          <Route path="servicios/nuevo" element={<ServicioForm />} />
+          <Route path="servicios/:id" element={<ServicioDetalle />} />
+          <Route path="servicios/:id/editar" element={<ServicioForm />} />
+          <Route path="solicitar-materiales" element={<SolicitarMateriales />} />
+          <Route path="solicitudes" element={<Solicitudes />} />
+          <Route path="patrimonio" element={<Patrimonio />} />
+          <Route path="clientes" element={<Terceros tipo="clientes" />} />
+          <Route path="clientes/:id" element={<TerceroDetalle tipo="clientes" />} />
+          <Route path="proveedores" element={<Terceros tipo="proveedores" />} />
+          <Route path="proveedores/:id" element={<TerceroDetalle tipo="proveedores" />} />
+          <Route path="facturacion" element={<Facturacion />} />
+          <Route path="facturacion/nuevo" element={<ComprobanteForm />} />
+          <Route path="facturacion/:id/editar" element={<ComprobanteForm />} />
+          <Route path="contratos" element={<Contratos />} />
+          <Route path="contratos/nuevo" element={<ContratoForm />} />
+          <Route path="contratos/:id" element={<ContratoDetalle />} />
+          <Route path="contratos/:id/editar" element={<ContratoForm />} />
+          <Route path="alertas" element={<Alertas />} />
+          <Route path="notificaciones" element={<Notificaciones />} />
+          <Route path="auditoria" element={<Auditoria />} />
+          <Route path="informes" element={<Informes />} />
+          <Route path="usuarios" element={<Usuarios />} />
+          <Route path="configuracion" element={<Configuracion />} />
+          <Route path="ayuda" element={<Ayuda />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  )
+}
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <ThemeProvider>
+      <AppProvider>
+        <ToastProvider>
+          <HashRouter><Gate /></HashRouter>
+        </ToastProvider>
+      </AppProvider>
+    </ThemeProvider>
+  </StrictMode>,
+)

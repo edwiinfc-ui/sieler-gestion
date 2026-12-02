@@ -1,6 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
 .DS_Store
 Thumbs.db
-.netlify/
-node_modules/
 *.log
-.env
+.netlify/
