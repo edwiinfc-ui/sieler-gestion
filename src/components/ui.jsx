@@ -62,11 +62,14 @@ export function Field({ label, req, hint, err, children, className = '' }) {
     </div>
   )
 }
-export const Input = ({ invalid, className = '', ...p }) => <input className={`input ${invalid ? 'invalid' : ''} ${className}`} {...p} />
-export const Textarea = ({ invalid, ...p }) => <textarea className={`textarea ${invalid ? 'invalid' : ''}`} {...p} />
+// Un campo con valor undefined/null se muestra vacío (evita que React lo trate como "no controlado"
+// cuando se edita un registro viejo al que le falta ese dato)
+const sinNulos = (p) => ('value' in p && p.value == null ? { ...p, value: '' } : p)
+export const Input = ({ invalid, className = '', ...p }) => <input className={`input ${invalid ? 'invalid' : ''} ${className}`} {...sinNulos(p)} />
+export const Textarea = ({ invalid, ...p }) => <textarea className={`textarea ${invalid ? 'invalid' : ''}`} {...sinNulos(p)} />
 export function Select({ options = [], placeholder, invalid, className = '', ...p }) {
   return (
-    <select className={`select ${invalid ? 'invalid' : ''} ${className}`} {...p}>
+    <select className={`select ${invalid ? 'invalid' : ''} ${className}`} {...sinNulos(p)}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((o) => typeof o === 'object' ? <option key={o.value} value={o.value}>{o.label}</option> : <option key={o} value={o}>{o}</option>)}
     </select>

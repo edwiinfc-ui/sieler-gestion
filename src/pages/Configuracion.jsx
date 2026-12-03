@@ -7,7 +7,7 @@ import {
   CONDICIONES_IVA, PERMISOS, TODOS_PERMISOS, REGLAS_DEFAULT, NOTIF_DEFAULT, BRANDING_DEFAULT,
   PORTADA_DEFAULT, TIPOS_AVISO, CATEGORIAS, UNIDADES, TIPOS_SERVICIO, CONDICIONES_VENTA, ESTADOS, ROLES_INFO, PERMISOS_ROL, REGLAS, NOTIF, ALICUOTAS,
 } from '../lib/catalogs'
-import { hoy, fmtDate, compressImage, blobToDataURL, uid } from '../lib/utils'
+import { hoy, fmtDate, compressImage, blobToDataURL, uid, cuitValido } from '../lib/utils'
 import { Badge, Btn, Card, CardHead, Field, Input, Modal, PageHead, Select, Textarea, useForm, useToast } from '../components/ui'
 import { UsuariosTabla } from './Admin'
 import { PortadaHero, Aviso, OpcionesAcceso } from './Login'
@@ -71,20 +71,25 @@ function Empresa() {
   const { empresa, guardarEmpresa } = useApp()
   const toast = useToast()
   const f = useForm(empresa)
-  const guardar = () => { if (!f.validar({ razonSocial: 'La razón social es obligatoria.' })) return; guardarEmpresa(f.v); toast('Datos de la empresa guardados.') }
+  const guardar = () => {
+    if (!f.validar({ razonSocial: 'La razón social es obligatoria.' })) return
+    if (f.v.cuit && !cuitValido(f.v.cuit)) return f.setErrs({ cuit: 'El CUIT no es válido: revisá los números (el último dígito no coincide).' })
+    if (f.v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(f.v.email).trim())) return f.setErrs({ email: 'El email no es válido.' })
+    guardarEmpresa(f.v); toast('Datos de la empresa guardados.')
+  }
   return (
     <Card>
       <CardHead title="Datos de la empresa" sub="Aparecen en los PDF de constancias, cotizaciones, contratos e informes." />
       <div className="card-pad grid g2">
         <Field label="Razón social" req err={f.errs.razonSocial}><Input value={f.v.razonSocial} onChange={f.set('razonSocial')} /></Field>
-        <Field label="CUIT"><Input value={f.v.cuit} onChange={f.set('cuit')} /></Field>
+        <Field label="CUIT" err={f.errs.cuit}><Input value={f.v.cuit} inputMode="numeric" placeholder="30-12345678-9" onChange={f.set('cuit')} /></Field>
         <Field label="Condición frente al IVA"><Select placeholder="Seleccionar…" value={f.v.condicionIva} onChange={f.set('condicionIva')} options={CONDICIONES_IVA} /></Field>
         <Field label="Ingresos Brutos (IIBB)"><Input value={f.v.ingresosBrutos} onChange={f.set('ingresosBrutos')} /></Field>
         <Field label="Inicio de actividades"><Input type="date" value={f.v.inicioActividades} onChange={f.set('inicioActividades')} /></Field>
         <Field label="Punto(s) de venta" hint="Separados por coma. El primero se usa por defecto."><Input value={f.v.puntosVenta} onChange={f.set('puntosVenta')} /></Field>
         <Field label="Dirección" className="span2"><Input value={f.v.direccion} onChange={f.set('direccion')} /></Field>
         <Field label="Teléfono"><Input value={f.v.telefono} onChange={f.set('telefono')} /></Field>
-        <Field label="Email"><Input value={f.v.email} onChange={f.set('email')} /></Field>
+        <Field label="Email" err={f.errs.email}><Input value={f.v.email} onChange={f.set('email')} /></Field>
         <Field label="Sitio web"><Input value={f.v.web || ''} onChange={f.set('web')} placeholder="sielerservicios.com" /></Field>
       </div>
       <Pie onGuardar={guardar} />
@@ -254,9 +259,9 @@ function Moneda() {
           <Field label="Moneda del sistema"><Select value={m.moneda} onChange={(e) => setM({ ...m, moneda: e.target.value })} options={[{ value: 'ARS', label: 'Peso argentino (ARS)' }, { value: 'USD', label: 'Dólar (USD)' }, { value: 'BRL', label: 'Real (BRL)' }, { value: 'UYU', label: 'Peso uruguayo (UYU)' }, { value: 'CLP', label: 'Peso chileno (CLP)' }]} /></Field>
           <Field label="Decimales en montos"><Select value={m.decimales} onChange={(e) => setM({ ...m, decimales: Number(e.target.value) })} options={[{ value: 0, label: 'Sin decimales' }, { value: 2, label: '2 decimales' }]} /></Field>
           <Field label="Alícuota de IVA por defecto"><Select value={m.ivaDefecto} onChange={(e) => setM({ ...m, ivaDefecto: Number(e.target.value) })} options={ALICUOTAS.map((a) => ({ value: a.v, label: a.l }))} /></Field>
-          <Field label="Validez de las cotizaciones (días)"><Input type="number" value={m.validezCotizacion} onChange={(e) => setM({ ...m, validezCotizacion: Number(e.target.value) })} /></Field>
+          <Field label="Validez de las cotizaciones (días)"><Input type="number" min="1" value={m.validezCotizacion} onChange={(e) => setM({ ...m, validezCotizacion: Number(e.target.value) })} /></Field>
         </div>
-        <Pie onGuardar={() => { guardarEmpresa(m); toast('Guardado.') }} />
+        <Pie onGuardar={() => { if (!(Number(m.validezCotizacion) >= 1)) return toast('La validez de las cotizaciones tiene que ser de al menos 1 día.', 'error'); guardarEmpresa(m); toast('Guardado.') }} />
       </Card>
       <Card>
         <CardHead title="Condiciones de venta" sub="Se eligen en comprobantes y cotizaciones." />
@@ -422,7 +427,7 @@ function Stock() {
           <div className="grid g2">{cats.map((c, i) => <Field key={c.nombre} label={c.nombre}><Input type="number" value={c.minimo ?? ''} onChange={(e) => setCats(cats.map((x, j) => (j === i ? { ...x, minimo: e.target.value } : x)))} /></Field>)}</div>
         </div>
       </div>
-      <Pie onGuardar={() => { guardarEmpresa({ stockMinimoDefault: Number(def) || 0 }); guardarConfig('notificaciones', { ...NOTIF_DEFAULT, ...notif, umbralAtencion: Number(umbral) || 0 }); guardarCat({ categorias: cats }, 'Cambio de stock mínimo'); toast('Guardado.') }} />
+      <Pie onGuardar={() => { if (Number(def) < 0 || Number(umbral) < 0 || cats.some((c) => c.minimo !== '' && c.minimo != null && Number(c.minimo) < 0)) return toast('Los mínimos y el porcentaje no pueden ser negativos.', 'error'); guardarEmpresa({ stockMinimoDefault: Number(def) || 0 }); guardarConfig('notificaciones', { ...NOTIF_DEFAULT, ...notif, umbralAtencion: Number(umbral) || 0 }); guardarCat({ categorias: cats }, 'Cambio de stock mínimo'); toast('Guardado.') }} />
     </Card>
   )
 }
@@ -453,7 +458,12 @@ function Reglas() {
         {sw('fichajeUbicacionObligatoria', 'La ubicación es obligatoria para fichar', 'Sin esto, se guarda la ubicación solo si la persona la permite.')}
         {sw('fichajeFotoObligatoria', 'Pedir una foto al fichar', 'La persona se saca una foto con el celular en cada marca.')}
       </div>
-      <Pie onGuardar={() => { guardarConfig('reglas', r, 'Cambio de reglas de aprobación'); toast('Reglas guardadas.') }} />
+      <Pie onGuardar={() => {
+        if (Number(r.autoAprobarHasta) < 0) return toast('El monto de aprobación automática no puede ser negativo.', 'error')
+        if (!(Number(r.fotosMinimas) >= 0) || !Number.isInteger(Number(r.fotosMinimas))) return toast('Las fotos mínimas tienen que ser un número entero desde 0.', 'error')
+        if (!(Number(r.jornadaHoras) >= 0 && Number(r.jornadaHoras) <= 24)) return toast('Las horas por jornada van de 0 a 24.', 'error')
+        guardarConfig('reglas', r, 'Cambio de reglas de aprobación'); toast('Reglas guardadas.')
+      }} />
     </Card>
   )
 }
@@ -476,7 +486,7 @@ function Notificaciones() {
         {sw('proyectosAtrasados', 'Proyectos que pasaron su fecha de fin prevista')}
         {sw('serviciosSinAsignar', 'Servicios sin técnico asignado')}
       </div>
-      <Pie onGuardar={() => { guardarConfig('notificaciones', n, 'Cambio de notificaciones'); toast('Notificaciones guardadas.') }} />
+      <Pie onGuardar={() => { if (Number(n.diasAvisoPrestamo) < 0) return toast('Los días de anticipación no pueden ser negativos.', 'error'); guardarConfig('notificaciones', n, 'Cambio de notificaciones'); toast('Notificaciones guardadas.') }} />
     </Card>
   )
 }

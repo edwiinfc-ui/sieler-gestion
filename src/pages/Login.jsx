@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useApp } from '../lib/store'
 import { useTheme } from '../lib/theme'
-import { BRANDING_DEFAULT, PORTADA_DEFAULT, TIPOS_AVISO, avisosVigentes } from '../lib/catalogs'
+import { BRANDING_DEFAULT, LOGO_SIELER, PORTADA_DEFAULT, TIPOS_AVISO, avisosVigentes } from '../lib/catalogs'
 import { hoy } from '../lib/utils'
 import { Btn, Field, Input } from '../components/ui'
 import { iniciales } from '../components/Layout'
@@ -74,13 +74,25 @@ export function OpcionesAcceso({ conTema = true }) {
   )
 }
 
+// Logo completo de Sieler: símbolo arriba y nombre debajo, como en el sitio
+export function LogoCompleto({ branding }) {
+  return (
+    <div className="logo-completo" role="img" aria-label={`${branding.nombre} ${branding.subtitulo || ''}`}>
+      <img src={LOGO_SIELER} alt="" />
+      <b>{(branding.nombre || '').toUpperCase()}</b>
+      {branding.subtitulo && <small>{branding.subtitulo.toUpperCase()}</small>}
+    </div>
+  )
+}
+
 export function PortadaHero({ portada, branding, empresa }) {
   const [logoOk, setLogoOk] = useState(true)
   return (
     <section className="ingreso-hero">
       <Lineas />
       <header className="ingreso-top">
-        {branding.logo && logoOk ? <img src={branding.logo} alt={branding.nombre} onError={() => setLogoOk(false)} /> : <span className="sin-logo">{branding.nombre}</span>}
+        {branding.logo === LOGO_SIELER ? <LogoCompleto branding={branding} />
+          : branding.logo && logoOk ? <img src={branding.logo} alt={branding.nombre} onError={() => setLogoOk(false)} /> : <span className="sin-logo">{branding.nombre}</span>}
       </header>
       <div className="ingreso-cuerpo">
         <div className="tri" aria-hidden="true" />

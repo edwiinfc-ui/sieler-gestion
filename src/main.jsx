@@ -1,4 +1,4 @@
-import { StrictMode, Suspense, lazy } from 'react'
+import { Component, StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import '@fontsource/ibm-plex-sans/400.css'
@@ -7,6 +7,7 @@ import '@fontsource/ibm-plex-sans/600.css'
 import '@fontsource/ibm-plex-sans-condensed/600.css'
 import '@fontsource/libre-franklin/300.css'
 import '@fontsource/libre-franklin/700.css'
+import '@fontsource/libre-franklin/800.css'
 import './styles.css'
 import { AppProvider, useApp } from './lib/store'
 import { ThemeProvider } from './lib/theme'
@@ -39,6 +40,29 @@ const fi = () => import('./pages/Fichaje')
 const Fichar = L(fi, 'Fichar'), Asistencia = L(fi, 'Asistencia')
 const cq = () => import('./pages/Cotizaciones')
 const Cotizaciones = L(cq, 'Cotizaciones'), CotizacionForm = L(cq, 'CotizacionForm'), CotizacionDetalle = L(cq, 'CotizacionDetalle')
+
+// Si algo falla, mostrar un aviso con opción de recargar en lugar de una pantalla en blanco
+class ErrorPantalla extends Component {
+  constructor(p) { super(p); this.state = { error: null } }
+  static getDerivedStateFromError(error) { return { error } }
+  componentDidCatch(error, info) { console.error('Error en la pantalla:', error, info?.componentStack) }
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <div className="empty" style={{ minHeight: '60vh' }}>
+        <div style={{ maxWidth: 460 }}>
+          <h2 style={{ marginBottom: 8 }}>Algo salió mal en esta pantalla</h2>
+          <p className="muted">Tus datos no se perdieron. Probá recargar; si vuelve a pasar, avisale al administrador con lo que estabas haciendo.</p>
+          <p className="small muted" style={{ wordBreak: 'break-word' }}>{String(this.state.error?.message || this.state.error)}</p>
+          <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
+            <button className="btn primary" onClick={() => location.reload()}>Recargar</button>
+            <button className="btn" onClick={() => { location.hash = '#/'; this.setState({ error: null }) }}>Ir al inicio</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+}
 
 function Gate() {
   const { modo, estado, usuario, error, recuperando } = useApp()
@@ -118,7 +142,7 @@ createRoot(document.getElementById('root')).render(
     <ThemeProvider>
       <AppProvider>
         <ToastProvider>
-          <HashRouter><Gate /></HashRouter>
+          <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ErrorPantalla><Gate /></ErrorPantalla></HashRouter>
         </ToastProvider>
       </AppProvider>
     </ThemeProvider>

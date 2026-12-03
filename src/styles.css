@@ -599,3 +599,11 @@ p a, li a, td a, .small a, .muted a, .timeline a, .banner a, .hint a { text-deco
   .ingreso-servicios, .ingreso-pie { display: none; }
   .ingreso-panel { justify-content: flex-start; padding: 20px 16px 32px; }
 }
+
+/* Logo completo de Sieler (símbolo + nombre) */
+.logo-completo { display: flex; flex-direction: column; align-items: center; line-height: 1; color: #4a4a4a; }
+.logo-completo img { width: 58px !important; height: 58px !important; }
+.logo-completo b { font-family: 'Libre Franklin', sans-serif; font-weight: 800; font-size: 30px; letter-spacing: 2.5px; margin-top: 4px; }
+.logo-completo small { font-family: 'Libre Franklin', sans-serif; font-weight: 700; font-size: 9.5px; letter-spacing: 1.4px; margin-top: 3px; }
+.ingreso-top { min-height: 128px; }
+@media (max-width: 960px) { .ingreso-top { min-height: 104px; } .logo-completo img { width: 44px !important; height: 44px !important; } .logo-completo b { font-size: 24px; } .logo-completo small { font-size: 8px; } }

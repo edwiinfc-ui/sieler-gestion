@@ -51,6 +51,8 @@ function UsuarioModal({ u, onClose }) {
   const yo = u?.id === usuario.id
   const guardar = async () => {
     if (!f.validar({ nombre: 'El nombre es obligatorio.', rol: 'Seleccione un rol.' })) return
+    if (f.v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(f.v.email).trim())) return f.setErrs({ email: 'El email no es válido.' })
+    if (f.v.email && data.usuarios.some((x) => x.id !== u?.id && String(x.email || '').toLowerCase() === String(f.v.email).trim().toLowerCase())) return f.setErrs({ email: 'Ya hay un usuario con ese email.' })
     if (yo && (!f.v.activo || f.v.rol !== 'Administrador') && data.usuarios.filter((x) => x.rol === 'Administrador' && x.activo).length <= 1) return toast('Tiene que quedar al menos un administrador activo.', 'error')
     const ok = await guardarUsuario(f.v, u ? (u.activo !== f.v.activo ? (f.v.activo ? 'Activación de usuario' : 'Desactivación de usuario') : 'Edición de usuario') : 'Alta de usuario')
     if (ok !== false) { toast(u ? 'Usuario actualizado correctamente.' : 'Usuario creado correctamente.'); onClose() }
@@ -59,7 +61,7 @@ function UsuarioModal({ u, onClose }) {
     <Modal title={u ? u.nombre : 'Nuevo usuario'} onClose={onClose} footer={<><Btn onClick={onClose}>Cancelar</Btn><Btn variant="primary" onClick={guardar}>Guardar</Btn></>}>
       <div className="grid g2">
         <Field label="Nombre completo" req err={f.errs.nombre} className="span2"><Input value={f.v.nombre} onChange={f.set('nombre')} /></Field>
-        <Field label="Email"><Input type="email" value={f.v.email} onChange={f.set('email')} readOnly={modo === 'nube'} /></Field>
+        <Field label="Email" err={f.errs.email}><Input type="email" value={f.v.email} onChange={f.set('email')} readOnly={modo === 'nube'} /></Field>
         <Field label="Teléfono"><Input type="tel" value={f.v.telefono || ''} onChange={f.set('telefono')} /></Field>
         <Field label="Rol" req hint={ROLES_DESC[f.v.rol]} className="span2"><Select value={f.v.rol} onChange={f.set('rol')} options={ROLES} /></Field>
         <Field label="Fecha de ingreso"><Input type="date" value={f.v.fechaIngreso || ''} onChange={f.set('fechaIngreso')} /></Field>

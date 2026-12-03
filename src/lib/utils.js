@@ -68,3 +68,35 @@ export const blobToDataURL = (blob) =>
     r.onerror = rej
     r.readAsDataURL(blob)
   })
+
+// ---------- Validaciones ----------
+// CUIT/CUIL argentino: 11 dígitos con dígito verificador (módulo 11)
+export function cuitValido(c) {
+  const d = String(c || '').replace(/\D/g, '')
+  if (d.length !== 11) return false
+  const m = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]
+  let s = 0
+  for (let i = 0; i < 10; i++) s += m[i] * Number(d[i])
+  let v = 11 - (s % 11)
+  if (v === 11) v = 0
+  if (v === 10) v = 9
+  return v === Number(d[10])
+}
+export const emailValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim())
+
+// Revisa campos numéricos. reglas: { campo: { min, max, mayorQue, entero, req, msg } }
+// Devuelve un objeto { campo: mensaje } o null si está todo bien.
+export function erroresNumeros(v, reglas) {
+  const e = {}
+  for (const [k, r] of Object.entries(reglas)) {
+    const x = v[k]
+    if (x === '' || x === null || x === undefined) { if (r.req) e[k] = r.msg || 'Completá este campo.'; continue }
+    const n = Number(x)
+    if (!Number.isFinite(n)) e[k] = 'Tiene que ser un número.'
+    else if (r.mayorQue !== undefined && n <= r.mayorQue) e[k] = r.msg || `Tiene que ser mayor que ${r.mayorQue}.`
+    else if (r.min !== undefined && n < r.min) e[k] = r.msg || `No puede ser menor que ${r.min}.`
+    else if (r.max !== undefined && n > r.max) e[k] = r.msg || `No puede ser mayor que ${r.max}.`
+    else if (r.entero && !Number.isInteger(n)) e[k] = 'Tiene que ser un número entero.'
+  }
+  return Object.keys(e).length ? e : null
+}

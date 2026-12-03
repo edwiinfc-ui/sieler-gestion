@@ -4,7 +4,7 @@
 
 export const EMPRESA_DEFAULT = {
   razonSocial: 'Sieler Servicios Integrales',
-  cuit: '30-71234567-8',
+  cuit: '', // completar en Configuración → Empresa
   direccion: 'San Lorenzo 3967, Rosario (S2002KQQ), Santa Fe',
   telefono: '(341) 2501798',
   email: 'contacto@sielerservicios.com',
@@ -16,7 +16,7 @@ export const EMPRESA_DEFAULT = {
   stockMinimoDefault: 5,
 }
 
-export const LOGO_SIELER = 'https://sielerservicios.com/wp-content/uploads/2022/08/main-logo.png'
+export const LOGO_SIELER = './marca.svg' // símbolo de Sieler (losango con la S), en public/
 export const BRANDING_DEFAULT = { nombre: 'Sieler', subtitulo: 'Servicios Integrales', color: '#0b6fa8', acento: '#29a8e0', logo: LOGO_SIELER }
 
 // Pantalla de ingreso (portada): textos y avisos editables en Configuración → Pantalla de ingreso.

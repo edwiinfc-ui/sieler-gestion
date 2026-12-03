@@ -4,7 +4,7 @@ import { Plus, Pencil, Power, FileText, Ban, PenLine, Send, Copy } from 'lucide-
 import { useApp } from '../lib/store'
 import { nombre } from '../lib/domain'
 import { REGLAS, CONDICIONES_IVA, TIPOS_PERSONA, PROVINCIAS, LETRAS, TIPOS_COMPROBANTE, ALICUOTAS, CONDICIONES_VENTA, ESTADOS_COMPROBANTE, TIPOS_DOCUMENTO, SUBTIPOS_PERSONAL, ESTADOS_DOCUMENTO } from '../lib/catalogs'
-import { fmtDate, fmtDateTime, fmtMoney, hoy, matches, nextCode } from '../lib/utils'
+import { fmtDate, fmtDateTime, fmtMoney, hoy, matches, nextCode, cuitValido } from '../lib/utils'
 import { nuevoPDF } from '../lib/export'
 import { Badge, Btn, Card, CardHead, Confirm, DataTable, Empty, Field, Input, Kpi, Modal, PageHead, Select, Textarea, useForm, useToast } from '../components/ui'
 import { FirmaModal } from './Operacion'
@@ -59,6 +59,10 @@ function TerceroModal({ tipo, actual, onClose }) {
   const guardar = () => {
     if (!f.validar({ nombre: 'El nombre o razón social es obligatorio.' })) return
     if (f.v.cuit && !/^\d{2}-?\d{8}-?\d$/.test(f.v.cuit.trim())) return f.setErrs({ cuit: 'Formato de CUIT inválido (ej.: 30-12345678-9).' })
+    if (f.v.cuit && !cuitValido(f.v.cuit)) return f.setErrs({ cuit: 'El CUIT no es válido: revisá los números (el último dígito no coincide).' })
+    if (f.v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.v.email.trim())) return f.setErrs({ email: 'El email no es válido.' })
+    const dupCuit = f.v.cuit && data[tipo].find((x) => x.id !== actual?.id && x.cuit && x.cuit.replace(/\D/g, '') === f.v.cuit.replace(/\D/g, ''))
+    if (dupCuit) return f.setErrs({ cuit: `Ya existe: ${dupCuit.nombre}.` })
     if (actual) { update(tipo, actual.id, f.v, `Edición de ${c.sing}`); toast(`${c.sing[0].toUpperCase() + c.sing.slice(1)} actualizado correctamente.`) }
     else { const r = add(tipo, { ...f.v, codigo: nextCode(data[tipo], c.pref) }, `Alta de ${c.sing}`); toast(`${c.sing[0].toUpperCase() + c.sing.slice(1)} creado correctamente.`); nav(`/${tipo}/${r.id}`) }
     onClose()
@@ -73,7 +77,7 @@ function TerceroModal({ tipo, actual, onClose }) {
         {tipo === 'proveedores' ? <Field label="Rubro"><Input value={f.v.rubro} onChange={f.set('rubro')} /></Field> : <div />}
         <Field label="Persona de contacto"><Input value={f.v.contacto} onChange={f.set('contacto')} /></Field>
         <Field label="Teléfono"><Input type="tel" value={f.v.telefono} onChange={f.set('telefono')} /></Field>
-        <Field label="Email"><Input type="email" value={f.v.email} onChange={f.set('email')} /></Field>
+        <Field label="Email" err={f.errs.email}><Input type="email" value={f.v.email} onChange={f.set('email')} /></Field>
         <Field label="Dirección"><Input value={f.v.direccion} onChange={f.set('direccion')} /></Field>
         <Field label="Localidad"><Input value={f.v.localidad} onChange={f.set('localidad')} /></Field>
         <Field label="Provincia"><Select value={f.v.provincia} onChange={f.set('provincia')} options={PROVINCIAS} /></Field>
@@ -226,7 +230,9 @@ export function ComprobanteForm() {
   }
   const guardar = () => {
     if (!f.validar({ clienteId: 'Seleccione un cliente.', letra: 'Seleccione la letra.', puntoVenta: 'Indique el punto de venta (4 o 5 dígitos).', numero: 'Indique el número de comprobante.', fechaEmision: 'Indique la fecha de emisión.', importeNeto: 'Indique el importe neto.' })) return
-    if (!/^\d{1,5}$/.test(String(f.v.puntoVenta).trim())) return f.setErrs({ puntoVenta: 'Solo números, hasta 5 dígitos.' })
+    if (!/^\d{1,5}$/.test(String(f.v.puntoVenta).trim()) || Number(f.v.puntoVenta) < 1) return f.setErrs({ puntoVenta: 'Solo números, de 1 a 5 dígitos (mayor que 0).' })
+    if (!/^\d{1,8}$/.test(String(f.v.numero).trim()) || Number(f.v.numero) < 1) return f.setErrs({ numero: 'Solo números, hasta 8 dígitos (mayor que 0).' })
+    if (!(Number(f.v.importeNeto) > 0)) return f.setErrs({ importeNeto: 'El importe tiene que ser mayor que 0 (las notas de crédito se restan solas).' })
     const dup = data.comprobantes.find((c) => c.id !== id && c.tipo === f.v.tipo && c.letra === f.v.letra && Number(c.puntoVenta) === Number(f.v.puntoVenta) && Number(c.numero) === Number(f.v.numero))
     if (dup) return f.setErrs({ numero: 'Ya existe un comprobante con ese tipo, letra, punto de venta y número.' })
     const v = { ...f.v, importeNeto: neto, alicuotaIva: Number(f.v.alicuotaIva), importeIva: iva, importeTotal: neto + iva }
@@ -355,6 +361,8 @@ export function ContratoForm() {
     if (tipo === 'Documento de personal') Object.assign(reglas, { usuarioId: 'Seleccione un técnico o empleado.', subTipo: 'Seleccione el sub-tipo de documento.' })
     if (tipo === 'Acta de conformidad de servicio') Object.assign(reglas, { clienteId: 'Seleccione un cliente.', servicioId: 'Seleccione el servicio.' })
     if (!f.validar(reglas)) return
+    if (f.v.monto !== '' && f.v.monto != null && !(Number(f.v.monto) >= 0)) return f.setErrs({ monto: 'El monto no puede ser negativo.' })
+    if (f.v.vigenciaDesde && f.v.vigenciaHasta && f.v.vigenciaHasta < f.v.vigenciaDesde) return f.setErrs({ vigenciaHasta: 'No puede ser anterior a «Vigencia desde».' })
     const partes = actual?.partes || TIPOS_DOCUMENTO[tipo].partes.map((rol) => ({ rol, firma: null }))
     const v = { ...f.v, tipo, partes, monto: f.v.monto ? Number(f.v.monto) : '' }
     if (actual) { update('documentos', id, v, 'Edición de documento'); nav(`/contratos/${id}`) }
@@ -379,10 +387,10 @@ export function ContratoForm() {
           </>}
           {tipo === 'Contrato de servicio' && <>
             <Field label="Alcance del trabajo" req err={f.errs.alcance} className="span2"><Textarea value={f.v.alcance} onChange={f.set('alcance')} /></Field>
-            <Field label={`Monto (${empresa.moneda})`}><Input type="number" inputMode="decimal" value={f.v.monto} onChange={f.set('monto')} /></Field>
+            <Field label={`Monto (${empresa.moneda})`} err={f.errs.monto}><Input type="number" min="0" inputMode="decimal" value={f.v.monto} onChange={f.set('monto')} /></Field>
             <Field label="Condiciones de pago"><Input value={f.v.condicionesPago} onChange={f.set('condicionesPago')} placeholder="Ej.: 50% anticipo, 50% al finalizar" /></Field>
             <Field label="Vigencia desde"><Input type="date" value={f.v.vigenciaDesde} onChange={f.set('vigenciaDesde')} /></Field>
-            <Field label="Vigencia hasta"><Input type="date" value={f.v.vigenciaHasta} onChange={f.set('vigenciaHasta')} /></Field>
+            <Field label="Vigencia hasta" err={f.errs.vigenciaHasta}><Input type="date" value={f.v.vigenciaHasta} onChange={f.set('vigenciaHasta')} /></Field>
           </>}
           <Field label="Texto del documento" req err={f.errs.cuerpo} className="span2" hint="Generalo desde la plantilla y ajustalo a mano si hace falta.">
             <div className="row" style={{ marginBottom: 6 }}><Btn size="sm" icon={Copy} onClick={generar}>Generar desde plantilla</Btn></div>

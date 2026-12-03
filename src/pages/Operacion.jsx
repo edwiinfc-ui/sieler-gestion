@@ -58,6 +58,8 @@ export function ProyectoForm() {
   const f = useForm(actual || { nombre: '', clienteId: '', responsableId: '', direccion: '', fechaInicio: hoy(), fechaPrevista: '', estado: 'Planificación', presupuesto: '', descripcion: '', observaciones: '' })
   const guardar = () => {
     if (!f.validar({ nombre: 'El nombre es obligatorio.', clienteId: 'Seleccione un cliente.', fechaInicio: 'Indique la fecha de inicio.' })) return
+    if (f.v.fechaPrevista && f.v.fechaPrevista < f.v.fechaInicio) return f.setErrs({ fechaPrevista: 'No puede ser anterior a la fecha de inicio.' })
+    if (f.v.presupuesto !== '' && f.v.presupuesto != null && !(Number(f.v.presupuesto) >= 0)) return f.setErrs({ presupuesto: 'El presupuesto no puede ser negativo.' })
     if (actual) { update('proyectos', id, f.v, 'Edición de proyecto'); toast('Proyecto actualizado.'); nav(`/proyectos/${id}`) }
     else { const r = add('proyectos', { ...f.v, codigo: nextCode(data.proyectos, 'PRY-') }, 'Alta de proyecto'); toast(`Proyecto ${r.codigo} creado.`); nav(`/proyectos/${r.id}`) }
   }
@@ -71,9 +73,9 @@ export function ProyectoForm() {
           <Field label="Responsable" hint="Persona a cargo de la ejecución."><Select placeholder="Sin asignar" value={f.v.responsableId} onChange={f.set('responsableId')} options={optsUsuarios(data)} /></Field>
           <Field label="Dirección" hint="Dónde se ejecuta el proyecto." className="span2"><Input value={f.v.direccion} onChange={f.set('direccion')} /></Field>
           <Field label="Fecha de inicio" req err={f.errs.fechaInicio}><Input type="date" value={f.v.fechaInicio} onChange={f.set('fechaInicio')} /></Field>
-          <Field label="Fecha prevista de finalización"><Input type="date" value={f.v.fechaPrevista} onChange={f.set('fechaPrevista')} /></Field>
+          <Field label="Fecha prevista de finalización" err={f.errs.fechaPrevista}><Input type="date" value={f.v.fechaPrevista} onChange={f.set('fechaPrevista')} /></Field>
           <Field label={actual ? 'Estado' : 'Estado inicial'}><Select value={f.v.estado} onChange={f.set('estado')} options={ESTADOS_PROYECTO} /></Field>
-          <Field label="Presupuesto (opcional)"><Input type="number" inputMode="decimal" value={f.v.presupuesto} onChange={f.set('presupuesto')} /></Field>
+          <Field label="Presupuesto (opcional)" err={f.errs.presupuesto}><Input type="number" min="0" inputMode="decimal" value={f.v.presupuesto} onChange={f.set('presupuesto')} /></Field>
           <Field label="Descripción" hint="Alcance general del trabajo." className="span2"><Textarea value={f.v.descripcion} onChange={f.set('descripcion')} /></Field>
           <Field label="Observaciones" className="span2"><Textarea value={f.v.observaciones} onChange={f.set('observaciones')} /></Field>
         </div>
@@ -560,7 +562,8 @@ function HerramientaModal({ h, onClose }) {
   const f = useForm(h || { nombre: '', categoria: '', marca: '', modelo: '', numeroSerie: '', fechaAdquisicion: hoy(), valor: '', ubicacion: 'Depósito central', estado: 'Disponible', observaciones: '' })
   const guardar = () => {
     if (!f.validar({ nombre: 'El nombre es obligatorio.' })) return
-    if (h) update('herramientas', h.id, f.v, 'Edición de herramienta')
+    if (f.v.valor !== '' && f.v.valor != null && !(Number(f.v.valor) >= 0)) return f.setErrs({ valor: 'El valor no puede ser negativo.' })
+    if (h) update('herramientas', h.id, { ...f.v, valor: Number(f.v.valor) || 0 }, 'Edición de herramienta')
     else add('herramientas', { ...f.v, codigoPatrimonial: nextCode(data.herramientas, 'PAT-', 'codigoPatrimonial'), valor: Number(f.v.valor) || 0 }, 'Alta de herramienta')
     toast(h ? 'Herramienta actualizada.' : 'Herramienta creada.')
     onClose()
@@ -574,7 +577,7 @@ function HerramientaModal({ h, onClose }) {
         <Field label="Modelo"><Input value={f.v.modelo} onChange={f.set('modelo')} /></Field>
         <Field label="Número de serie"><Input value={f.v.numeroSerie} onChange={f.set('numeroSerie')} /></Field>
         <Field label="Fecha de adquisición"><Input type="date" value={f.v.fechaAdquisicion} onChange={f.set('fechaAdquisicion')} /></Field>
-        <Field label={`Valor (${empresa.moneda})`}><Input type="number" inputMode="decimal" value={f.v.valor} onChange={f.set('valor')} /></Field>
+        <Field label={`Valor (${empresa.moneda})`} err={f.errs.valor}><Input type="number" min="0" inputMode="decimal" value={f.v.valor} onChange={f.set('valor')} /></Field>
         <Field label="Ubicación"><Input value={f.v.ubicacion} onChange={f.set('ubicacion')} /></Field>
         {h && <Field label="Estado"><Select value={f.v.estado} onChange={f.set('estado')} options={ESTADOS_HERRAMIENTA} /></Field>}
         <Field label="Observaciones" className="span2"><Textarea value={f.v.observaciones} onChange={f.set('observaciones')} /></Field>
@@ -588,6 +591,7 @@ function PrestamoModal({ h, onClose }) {
   const f = useForm({ responsableId: '', fechaEntrega: hoy(), fechaDevolucionPrevista: '' })
   const guardar = () => {
     if (!f.validar({ responsableId: 'Seleccione un técnico o empleado.', fechaDevolucionPrevista: 'Indique cuándo debe devolverse.' })) return
+    if (f.v.fechaEntrega && f.v.fechaDevolucionPrevista < f.v.fechaEntrega) return f.setErrs({ fechaDevolucionPrevista: 'No puede ser anterior a la entrega.' })
     add('prestamos', { herramientaId: h.id, ...f.v, estadoDevolucion: 'Pendiente' }, 'Préstamo de herramienta')
     update('herramientas', h.id, { estado: 'En uso', responsableId: f.v.responsableId })
     toast('Herramienta asignada correctamente.')

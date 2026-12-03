@@ -4,7 +4,7 @@ import { Plus, Pencil, PackagePlus, PackageMinus, SlidersHorizontal, FileText, P
 import { useApp } from '../lib/store'
 import { conStock, stockDe, puede, nombre, veTodo } from '../lib/domain'
 import { CATEGORIAS, UNIDADES, REGLAS } from '../lib/catalogs'
-import { fmtMoney, fmtNum, fmtDate, hoy, matches, nextCode } from '../lib/utils'
+import { fmtMoney, fmtNum, fmtDate, hoy, matches, nextCode, erroresNumeros } from '../lib/utils'
 import { nuevoPDF } from '../lib/export'
 import { Badge, Btn, Card, CardHead, DataTable, Empty, Field, Input, Modal, PageHead, Select, Textarea, useForm, useToast } from '../components/ui'
 
@@ -63,10 +63,13 @@ export function MaterialForm() {
   const nav = useNavigate()
   const toast = useToast()
   const actual = data.materiales.find((m) => m.id === id)
-  const f = useForm(actual || { nombre: '', descripcion: '', categoria: '', subcategoria: '', unidad: 'Unidad', proveedorId: '', marca: '', modelo: '', stockInicial: '', existenciaMinima: empresa.stockMinimoDefault ?? '', existenciaMaxima: '', valorUnitario: '', ubicacion: '', observaciones: '', activo: true })
+  const f = useForm({ ...{ nombre: '', descripcion: '', categoria: '', subcategoria: '', unidad: 'Unidad', proveedorId: '', marca: '', modelo: '', stockInicial: '', existenciaMinima: empresa.stockMinimoDefault ?? '', existenciaMaxima: '', valorUnitario: '', ubicacion: '', observaciones: '', activo: true }, ...(actual || {}) })
   const subcats = CATEGORIAS.find((c) => c.nombre === f.v.categoria)?.subcategorias || []
   const guardar = () => {
     if (!f.validar({ nombre: 'El nombre es obligatorio.', categoria: 'Seleccione una categoría.', unidad: 'Seleccione la unidad de medida.' })) return
+    const eN = erroresNumeros(f.v, { stockInicial: { min: 0 }, existenciaMinima: { min: 0 }, existenciaMaxima: { min: 0 }, valorUnitario: { min: 0 } })
+    if (eN) return f.setErrs(eN)
+    if (f.v.existenciaMaxima !== '' && f.v.existenciaMinima !== '' && Number(f.v.existenciaMaxima) < Number(f.v.existenciaMinima)) return f.setErrs({ existenciaMaxima: 'No puede ser menor que la existencia mínima.' })
     const num = (x) => (x === '' || x === undefined ? '' : Number(x))
     const v = { ...f.v, stockInicial: num(f.v.stockInicial) || 0, existenciaMinima: num(f.v.existenciaMinima), existenciaMaxima: num(f.v.existenciaMaxima), valorUnitario: num(f.v.valorUnitario) || 0 }
     if (actual) {
@@ -93,10 +96,10 @@ export function MaterialForm() {
           <Field label="Proveedor habitual"><Select placeholder="Sin asignar" value={f.v.proveedorId} onChange={f.set('proveedorId')} options={data.proveedores.map((p) => ({ value: p.id, label: p.nombre }))} /></Field>
           <Field label="Marca"><Input value={f.v.marca} onChange={f.set('marca')} /></Field>
           <Field label="Modelo"><Input value={f.v.modelo} onChange={f.set('modelo')} /></Field>
-          <Field label={actual ? 'Existencia inicial' : 'Existencia física actual'} hint={actual ? 'Stock con el que se dio de alta. Para corregir el stock usá «Ajuste».' : 'Cantidad que hay hoy en depósito.'}><Input type="number" inputMode="decimal" value={f.v.stockInicial} onChange={f.set('stockInicial')} readOnly={!!actual} /></Field>
-          <Field label="Existencia mínima" hint="Al llegar a este valor el sistema genera una alerta."><Input type="number" inputMode="decimal" value={f.v.existenciaMinima} onChange={f.set('existenciaMinima')} /></Field>
-          <Field label="Existencia máxima" hint="Tope de referencia para planificar compras."><Input type="number" inputMode="decimal" value={f.v.existenciaMaxima} onChange={f.set('existenciaMaxima')} /></Field>
-          <Field label={`Valor unitario (${empresa.moneda})`}><Input type="number" inputMode="decimal" value={f.v.valorUnitario} onChange={f.set('valorUnitario')} /></Field>
+          <Field label={actual ? 'Existencia inicial' : 'Existencia física actual'} hint={actual ? 'Stock con el que se dio de alta. Para corregir el stock usá «Ajuste».' : 'Cantidad que hay hoy en depósito.'} err={f.errs.stockInicial}><Input type="number" min="0" inputMode="decimal" value={f.v.stockInicial} onChange={f.set('stockInicial')} readOnly={!!actual} /></Field>
+          <Field label="Existencia mínima" hint="Al llegar a este valor el sistema genera una alerta." err={f.errs.existenciaMinima}><Input type="number" min="0" inputMode="decimal" value={f.v.existenciaMinima} onChange={f.set('existenciaMinima')} /></Field>
+          <Field label="Existencia máxima" hint="Tope de referencia para planificar compras." err={f.errs.existenciaMaxima}><Input type="number" min="0" inputMode="decimal" value={f.v.existenciaMaxima} onChange={f.set('existenciaMaxima')} /></Field>
+          <Field label={`Valor unitario (${empresa.moneda})`} err={f.errs.valorUnitario}><Input type="number" min="0" inputMode="decimal" value={f.v.valorUnitario} onChange={f.set('valorUnitario')} /></Field>
           <Field label="Ubicación en depósito" hint="Ej.: Depósito A - Estantería 2."><Input value={f.v.ubicacion} onChange={f.set('ubicacion')} /></Field>
           <Field label="Observaciones" className="span2"><Textarea value={f.v.observaciones} onChange={f.set('observaciones')} /></Field>
         </div>
@@ -177,7 +180,8 @@ export function MovimientoModal({ tipo: tipoInicial, materialId, servicioId, pro
   const guardar = () => {
     if (!f.validar({ materialId: 'Seleccione un material.', cantidad: 'Indique la cantidad.', fecha: 'Indique la fecha.', ...(f.v.tipo === 'Ajuste' ? { motivo: 'Indique el motivo del ajuste.' } : {}) })) return
     const c = Number(f.v.cantidad)
-    if (!c || (f.v.tipo !== 'Ajuste' && c < 0)) return f.setErrs({ cantidad: 'Cantidad inválida.' })
+    if (!Number.isFinite(c) || !c || (f.v.tipo !== 'Ajuste' && c < 0)) return f.setErrs({ cantidad: f.v.tipo === 'Ajuste' ? 'Poné una cantidad distinta de 0 (negativa para restar).' : 'La cantidad tiene que ser mayor que 0.' })
+    if (f.v.tipo === 'Entrada' && f.v.valorUnitario !== '' && !(Number(f.v.valorUnitario) >= 0)) return f.setErrs({ valorUnitario: 'El valor no puede ser negativo.' })
     if (f.v.tipo === 'Salida' && st && c > st.fisico && !REGLAS.permitirSalidaSinStock) return f.setErrs({ cantidad: `No hay stock suficiente (físico: ${st.fisico}).` })
     const rec = { ...f.v, cantidad: c }
     if (f.v.tipo !== 'Entrada') { delete rec.proveedorId; delete rec.valorUnitario }
@@ -201,7 +205,7 @@ export function MovimientoModal({ tipo: tipoInicial, materialId, servicioId, pro
         {t === 'Entrada' && <>
           <Field label="Proveedor"><Select placeholder="Sin indicar" value={f.v.proveedorId} onChange={f.set('proveedorId')} options={data.proveedores.map((p) => ({ value: p.id, label: p.nombre }))} /></Field>
           <Field label="Factura / remito"><Input value={f.v.comprobante} onChange={f.set('comprobante')} /></Field>
-          <Field label="Nuevo valor unitario" hint="Opcional: actualiza el precio del material."><Input type="number" inputMode="decimal" value={f.v.valorUnitario} onChange={f.set('valorUnitario')} /></Field>
+          <Field label="Nuevo valor unitario" hint="Opcional: actualiza el precio del material." err={f.errs.valorUnitario}><Input type="number" inputMode="decimal" value={f.v.valorUnitario} onChange={f.set('valorUnitario')} /></Field>
         </>}
         {(t === 'Salida' || t === 'Devolución') && <>
           <Field label="Servicio"><Select placeholder="Sin vincular" value={f.v.servicioId} onChange={(e) => { const s = data.servicios.find((x) => x.id === e.target.value); f.setV({ ...f.v, servicioId: e.target.value, proyectoId: s?.proyectoId || f.v.proyectoId }) }} options={servicios.map((s) => ({ value: s.id, label: `${s.codigo} · ${s.tipo}` }))} /></Field>
@@ -255,6 +259,7 @@ export function Reservas() {
   const rows = data.reservas.filter((r) => !ver || r.estado === ver).sort((a, b) => String(b.fecha).localeCompare(a.fecha))
   const guardar = () => {
     if (!f.validar({ materialId: 'Seleccione un material.', cantidad: 'Indique la cantidad.' })) return
+    if (!(Number(f.v.cantidad) > 0)) return f.setErrs({ cantidad: 'La cantidad tiene que ser mayor que 0.' })
     if (!f.v.proyectoId && !f.v.servicioId) return f.setErrs({ proyectoId: 'Vincule la reserva a un proyecto o servicio.' })
     const mat = data.materiales.find((m) => m.id === f.v.materialId)
     const st = stockDe(mat, data.movimientos, data.reservas)
@@ -307,8 +312,10 @@ export function InventarioFisico() {
   const [cat, setCat] = useState('')
   const [conteo, setConteo] = useState({})
   const mats = conStock(data).filter((m) => m.activo !== false && (!cat || m.categoria === cat)).sort((a, b) => a.codigo.localeCompare(b.codigo))
-  const difs = mats.filter((m) => conteo[m.id] !== undefined && conteo[m.id] !== '' && Number(conteo[m.id]) !== m.fisico)
+  const malos = mats.filter((m) => conteo[m.id] !== undefined && conteo[m.id] !== '' && !(Number(conteo[m.id]) >= 0))
+  const difs = mats.filter((m) => conteo[m.id] !== undefined && conteo[m.id] !== '' && Number(conteo[m.id]) >= 0 && Number(conteo[m.id]) !== m.fisico)
   const aplicar = () => {
+    if (malos.length) return toast(`Revisá el conteo de ${malos.map((m) => m.codigo).join(', ')}: no puede ser negativo.`, 'error')
     for (const m of difs) add('movimientos', { tipo: 'Ajuste', materialId: m.id, cantidad: Number(conteo[m.id]) - m.fisico, fecha: hoy(), motivo: 'Ajuste por conteo físico' }, 'Ajuste por conteo físico')
     toast(`${difs.length} ajuste(s) registrados.`)
     setConteo({})

@@ -7,18 +7,71 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0e1114",
-  "theme_color": "#0e1114",
-  "categories": ["business", "productivity"],
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": [
+    "business",
+    "productivity"
+  ],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ],
   "shortcuts": [
-    { "name": "Fichar", "short_name": "Fichar", "description": "Fichar entrada, pausa o salida", "url": "./#/fichaje", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "Servicios", "short_name": "Servicios", "url": "./#/servicios", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "Pedir materiales", "short_name": "Pedir", "url": "./#/solicitar-materiales", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Fichar",
+      "short_name": "Fichar",
+      "description": "Fichar entrada, pausa o salida",
+      "url": "./#/fichaje",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Servicios",
+      "short_name": "Servicios",
+      "url": "./#/servicios",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Pedir materiales",
+      "short_name": "Pedir",
+      "url": "./#/solicitar-materiales",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

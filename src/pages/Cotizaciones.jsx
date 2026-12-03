@@ -95,6 +95,10 @@ export function CotizacionForm() {
     if (!f.validar({ clienteId: 'Seleccioná un cliente.', titulo: 'Poné un título (ej.: Instalación de 2 cargadores).' })) return
     const ok = items.filter((i) => i.descripcion.trim())
     if (!ok.length) return toast('Agregá al menos un ítem con descripción.', 'error')
+    const malo = ok.findIndex((i) => !(Number(i.cantidad) > 0) || !(Number(i.precio || 0) >= 0) || !(Number(i.descuento || 0) >= 0 && Number(i.descuento || 0) <= 100))
+    if (malo >= 0) return toast(`Revisá el ítem «${ok[malo].descripcion}»: la cantidad tiene que ser mayor que 0, el precio no puede ser negativo y el descuento va de 0 a 100 %.`, 'error')
+    if (!(Number(f.v.descuentoGeneral || 0) >= 0 && Number(f.v.descuentoGeneral || 0) <= 100)) return toast('El descuento general va de 0 a 100 %.', 'error')
+    if (!(Number(f.v.validezDias) >= 1)) return f.setErrs({ validezDias: 'Tiene que ser al menos 1 día.' })
     const v = { ...f.v, items: ok.map((i) => ({ ...i, cantidad: Number(i.cantidad) || 0, precio: Number(i.precio) || 0, descuento: Number(i.descuento) || 0 })), total: t.total }
     if (actual) { update('cotizaciones', id, v, 'Edición de cotización'); toast('Cotización guardada.'); nav(`/cotizaciones/${id}`) }
     else { const r = add('cotizaciones', { ...v, codigo: nextCode(data.cotizaciones, 'COT-') }, 'Creación de cotización'); toast(`Cotización ${r.codigo} creada.`); nav(`/cotizaciones/${r.id}`) }
@@ -108,7 +112,7 @@ export function CotizacionForm() {
             <Field label="Cliente" req err={f.errs.clienteId}><Select placeholder="Seleccionar…" value={f.v.clienteId} onChange={f.set('clienteId')} options={data.clientes.filter((c) => c.activo !== false).map((c) => ({ value: c.id, label: c.nombre }))} /></Field>
             <Field label="Título" req err={f.errs.titulo} className="span2"><Input value={f.v.titulo} onChange={f.set('titulo')} placeholder="Ej.: Instalación de 2 cargadores de 7 kW" /></Field>
             <Field label="Fecha"><Input type="date" value={f.v.fecha} onChange={f.set('fecha')} /></Field>
-            <Field label="Válida por (días)" hint={`Vence el ${fmtDate(vence(f.v))}`}><Input type="number" value={f.v.validezDias} onChange={f.set('validezDias')} /></Field>
+            <Field label="Válida por (días)" err={f.errs.validezDias} hint={`Vence el ${fmtDate(vence(f.v))}`}><Input type="number" value={f.v.validezDias} onChange={f.set('validezDias')} /></Field>
             <Field label="Proyecto (opcional)"><Select placeholder="Sin vincular" value={f.v.proyectoId} onChange={f.set('proyectoId')} options={data.proyectos.filter((p) => !f.v.clienteId || p.clienteId === f.v.clienteId).map((p) => ({ value: p.id, label: `${p.codigo} · ${p.nombre}` }))} /></Field>
             <Field label="Alcance del trabajo" className="span-all" hint="Se usa también como alcance del contrato."><Textarea value={f.v.alcance} onChange={f.set('alcance')} placeholder="Qué incluye el trabajo, dónde y cómo se hace." /></Field>
           </div>
@@ -128,10 +132,10 @@ export function CotizacionForm() {
                   <Input value={it.descripcion} onChange={(e) => setItem(i, { descripcion: e.target.value })} placeholder={it.tipo === 'Servicio' ? 'Ej.: Instalación de cargador' : 'Descripción'} list={`tipos-${i}`} aria-label="Descripción" />
                   {it.tipo === 'Servicio' && <datalist id={`tipos-${i}`}>{TIPOS_SERVICIO.map((x) => <option key={x} value={x} />)}</datalist>}
                 </div>
-                <Input type="number" inputMode="decimal" value={it.cantidad} onChange={(e) => setItem(i, { cantidad: e.target.value })} aria-label="Cantidad" />
+                <Input type="number" min="0" inputMode="decimal" value={it.cantidad} onChange={(e) => setItem(i, { cantidad: e.target.value })} aria-label="Cantidad" />
                 <Input value={it.unidad} onChange={(e) => setItem(i, { unidad: e.target.value })} aria-label="Unidad" />
-                <Input type="number" inputMode="decimal" value={it.precio} onChange={(e) => setItem(i, { precio: e.target.value })} aria-label="Precio unitario" />
-                <Input type="number" inputMode="decimal" value={it.descuento} onChange={(e) => setItem(i, { descuento: e.target.value })} aria-label="Descuento" />
+                <Input type="number" min="0" inputMode="decimal" value={it.precio} onChange={(e) => setItem(i, { precio: e.target.value })} aria-label="Precio unitario" />
+                <Input type="number" min="0" max="100" inputMode="decimal" value={it.descuento} onChange={(e) => setItem(i, { descuento: e.target.value })} aria-label="Descuento" />
                 <b className="right mono cot-sub">{fmtMoney(t.items[i]?.subtotal, empresa.moneda)}</b>
                 <span className="row" style={{ gap: 0, flexWrap: 'nowrap' }}>
                   <Btn size="sm" variant="ghost" onClick={() => mover(i, -1)} aria-label="Subir">↑</Btn>
@@ -142,7 +146,7 @@ export function CotizacionForm() {
           </div>
           <div className="cot-totales">
             <div><span>Subtotal</span><b className="mono">{fmtMoney(t.subtotal, empresa.moneda)}</b></div>
-            <div><span>Descuento general <Input type="number" value={f.v.descuentoGeneral} onChange={f.set('descuentoGeneral')} style={{ width: 70, height: 30, display: 'inline-block', marginLeft: 6 }} /> %</span><b className="mono">− {fmtMoney(t.descuento, empresa.moneda)}</b></div>
+            <div><span>Descuento general <Input type="number" min="0" max="100" value={f.v.descuentoGeneral} onChange={f.set('descuentoGeneral')} style={{ width: 70, height: 30, display: 'inline-block', marginLeft: 6 }} /> %</span><b className="mono">− {fmtMoney(t.descuento, empresa.moneda)}</b></div>
             <div><span>Neto</span><b className="mono">{fmtMoney(t.neto, empresa.moneda)}</b></div>
             <div><span>IVA <Select value={f.v.alicuotaIva} onChange={f.set('alicuotaIva')} options={ALICUOTAS.map((a) => ({ value: a.v, label: a.l }))} style={{ width: 150, height: 30, display: 'inline-block', marginLeft: 6 }} /></span><b className="mono">{fmtMoney(t.iva, empresa.moneda)}</b></div>
             <div className="total"><span>Total</span><b className="mono">{fmtMoney(t.total, empresa.moneda)}</b></div>
