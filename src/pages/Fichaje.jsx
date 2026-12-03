@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Clock, LogIn, LogOut, Coffee, Play, MapPin, Camera, Plus, Ban, AlertTriangle, Users } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Clock, LogIn, LogOut, Coffee, Play, MapPin, Camera, Plus, Ban, AlertTriangle, Users, Check, X, FilePen } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { REGLAS } from '../lib/catalogs'
 import { puede } from '../lib/domain'
@@ -132,6 +133,8 @@ export function Fichar() {
   const { data, usuario } = useApp()
   const f = useFichar()
   const [obs, setObs] = useState('')
+  const [pedir, setPedir] = useState(null)
+  const misPedidos = data.solicitudes_fichaje.filter((x) => x.usuarioId === usuario.id)
   const jor = useMemo(() => jornadas(data, { usuarioId: usuario.id, desde: sumarDia(hoy(), -45) }), [data, usuario.id])
   return (
     <>
@@ -147,7 +150,7 @@ export function Fichar() {
               <div><small>Trabajado</small><b className="mono">{fmtHoras(f.resumen.trabajado)}</b></div>
               <div><small>Pausa</small><b className="mono">{fmtHoras(f.resumen.pausa)}</b></div>
             </div>
-            {f.e.olvido && <div className="aviso-fichaje"><AlertTriangle size={16} />No fichaste la salida del {fmtDate(f.e.olvido)}. Avisale a tu encargado para que la corrija.</div>}
+            {f.e.olvido && <div className="aviso-fichaje"><AlertTriangle size={16} /><span>No fichaste la salida del {fmtDate(f.e.olvido)}. <a href="#" onClick={(e) => { e.preventDefault(); setPedir({ fecha: f.e.olvido, accion: 'agregar', tipo: 'Salida' }) }}>Pedí la corrección</a>.</span></div>}
             {f.acciones.includes('Entrada') || f.acciones.includes('Salida') ? (
               <Field label="Observación (opcional)" className="fichaje-obs"><Input value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ej.: entro directo a la obra de Fisherton" /></Field>
             ) : null}
@@ -159,7 +162,9 @@ export function Fichar() {
         </Card>
 
         <Card>
-          <CardHead title="Marcas de la jornada" sub={f.marcas.length ? fmtDate(f.marcas[0].fecha) : 'Todavía no hay marcas.'} />
+          <CardHead title="Marcas de la jornada" sub={f.marcas.length ? fmtDate(f.marcas[0].fecha) : 'Todavía no hay marcas.'}>
+            <Btn size="sm" icon={FilePen} onClick={() => setPedir({})}>Pedir corrección</Btn>
+          </CardHead>
           {f.marcas.length === 0 ? <Empty icon={Clock}>Cuando fiches, tus marcas aparecen acá.</Empty> : <ListaMarcas marcas={f.marcas} />}
         </Card>
 
@@ -167,8 +172,14 @@ export function Fichar() {
           <CardHead title="Mis jornadas" sub="Últimos 45 días." />
           <TablaJornadas rows={jor} exportTitle={`Fichajes de ${usuario.nombre}`} sinPersona />
         </Card>
+
+        <Card>
+          <CardHead title="Mis pedidos de corrección" sub="Si te olvidaste de fichar, fichaste mal o necesitás cargar otro día. Lo aprueba tu encargado; hasta entonces no cambia nada." />
+          <TablaPedidos rows={misPedidos} propios />
+        </Card>
       </div>
       {f.modalFoto}
+      {pedir && <FormPedido usuarioId={usuario.id} {...pedir} onClose={() => setPedir(null)} />}
     </>
   )
 }
@@ -197,6 +208,7 @@ function ListaMarcas({ marcas, onAnular }) {
 
 function TablaJornadas({ rows, exportTitle, sinPersona, onRow }) {
   const { data } = useApp()
+  const pend = new Set(data.solicitudes_fichaje.filter((x) => x.estado === 'Pendiente').map((x) => x.usuarioId + '|' + x.fecha))
   const persona = (r) => data.usuarios.find((u) => u.id === r.usuarioId)?.nombre || '—'
   return (
     <DataTable rows={rows} onRow={onRow} exportTitle={exportTitle} initialSort={{ key: 'fecha', dir: 'desc' }} empty="Sin jornadas en el período." columns={[
@@ -208,7 +220,7 @@ function TablaJornadas({ rows, exportTitle, sinPersona, onRow }) {
       { key: 'trabajado', label: 'Trabajado', right: true, value: (r) => r.trabajado, render: (r) => fmtHoras(r.trabajado), exportar: (r) => fmtHoras(r.trabajado) },
       { key: 'extra', label: 'Extra', right: true, value: (r) => r.extra, render: (r) => (r.extra ? fmtHoras(r.extra) : '—') },
       { key: 'inc', label: 'Observaciones', value: (r) => [...r.incidencias, r.corregida ? 'Corregida' : ''].filter(Boolean).join(', '),
-        render: (r) => <span className="row" style={{ gap: 4 }}>{r.abierta && <Badge tone="good">En curso</Badge>}{r.incidencias.map((i) => <Badge key={i} tone="critical">{i}</Badge>)}{r.corregida && <Badge tone="warning">Corregida</Badge>}{!r.abierta && !r.incidencias.length && !r.corregida && <span className="muted">—</span>}</span> },
+        render: (r) => <span className="row" style={{ gap: 4 }}>{r.abierta && <Badge tone="good">En curso</Badge>}{r.incidencias.map((i) => <Badge key={i} tone="critical">{i}</Badge>)}{r.corregida && <Badge tone="warning">Corregida</Badge>}{pend.has(r.id) && <Badge tone="info">Corrección pedida</Badge>}{!r.abierta && !r.incidencias.length && !r.corregida && !pend.has(r.id) && <span className="muted">—</span>}</span> },
     ]} />
   )
 }
@@ -216,7 +228,10 @@ function TablaJornadas({ rows, exportTitle, sinPersona, onRow }) {
 // ---------- Asistencia del equipo ----------
 export function Asistencia() {
   const { data, usuario } = useApp()
-  const [tab, setTab] = useState('hoy')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState(params.get('tab') || 'hoy')
+  useEffect(() => { const x = params.get('tab'); if (x) setTab(x) }, [params])
+  const pendientes = data.solicitudes_fichaje.filter((x) => x.estado === 'Pendiente')
   const [f, setF] = useState({ desde: primerDiaMes(), hasta: hoy(), persona: '', solo: false })
   const [detalle, setDetalle] = useState(null)
   const [manual, setManual] = useState(false)
@@ -226,14 +241,15 @@ export function Asistencia() {
   if (!puede(usuario, 'asistencia')) return <Empty>No tenés permiso para ver la asistencia del equipo.</Empty>
   return (
     <>
-      <PageHead crumbs={[...C0, { label: 'Asistencia' }]} title="Asistencia del equipo" desc="Quién está trabajando, jornadas, horas extra y corrección de fichajes. Toda corrección queda en la auditoría.">
-        <Btn icon={Plus} onClick={() => setManual(true)}>Cargar fichaje manual</Btn>
+      <PageHead crumbs={[...C0, { label: 'Asistencia' }]} title="Asistencia del equipo" desc="Quién está trabajando, jornadas, horas extra y pedidos de corrección. Ninguna marca cambia sin aprobación y todo queda en la auditoría.">
+        <Btn icon={Plus} onClick={() => setManual(true)}>Cargar fichaje de otro día</Btn>
       </PageHead>
       <div className="tabs">
-        {[['hoy', 'Ahora'], ['jornadas', 'Jornadas'], ['totales', 'Totales por persona']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {[['hoy', 'Ahora'], ['pedidos', `Pedidos de corrección${pendientes.length ? ` (${pendientes.length})` : ''}`], ['jornadas', 'Jornadas'], ['totales', 'Totales por persona']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === 'hoy' && <Ahora equipo={equipo} onVer={setDetalle} />}
-      {tab !== 'hoy' && (
+      {tab === 'pedidos' && <PedidosEquipo />}
+      {['jornadas', 'totales'].includes(tab) && (
         <Card>
           <div className="toolbar">
             <Field label="Desde"><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} /></Field>
@@ -319,8 +335,8 @@ function ElegirJornada({ equipo, onClose, onOk }) {
   const [u, setU] = useState('')
   const [fecha, setFecha] = useState(hoy())
   return (
-    <Modal title="Cargar fichaje manual" onClose={onClose} footer={<><Btn onClick={onClose}>Volver</Btn><Btn variant="primary" disabled={!u || !fecha} onClick={() => onOk({ usuarioId: u, fecha })}>Continuar</Btn></>}>
-      <p style={{ marginTop: 0 }} className="muted">Para cuando alguien se olvidó de fichar o no tenía el celular.</p>
+    <Modal title="Cargar fichaje de otro día" onClose={onClose} footer={<><Btn onClick={onClose}>Volver</Btn><Btn variant="primary" disabled={!u || !fecha} onClick={() => onOk({ usuarioId: u, fecha })}>Continuar</Btn></>}>
+      <p style={{ marginTop: 0 }} className="muted">Para cuando alguien se olvidó de fichar o no tenía el celular. Se crea un pedido que tiene que aprobar otra persona con permiso de asistencia.</p>
       <Field label="Persona" req><Select placeholder="Elegí…" value={u} onChange={(e) => setU(e.target.value)} options={equipo.map((x) => ({ value: x.id, label: x.nombre }))} /></Field>
       <Field label="Fecha de la jornada" req><Input type="date" value={fecha} max={hoy()} onChange={(e) => setFecha(e.target.value)} /></Field>
     </Modal>
@@ -328,23 +344,15 @@ function ElegirJornada({ equipo, onClose, onOk }) {
 }
 
 function DetalleJornada({ usuarioId, fecha, onClose }) {
-  const { data, usuario, add, update } = useApp()
-  const toast = useToast()
-  const [anular, setAnular] = useState(null)
-  const [nueva, setNueva] = useState({ tipo: 'Entrada', hora: '', diaSiguiente: false, motivo: '' })
+  const { data } = useApp()
+  const [pedir, setPedir] = useState(null)
   const persona = data.usuarios.find((u) => u.id === usuarioId)
   const todas = data.fichajes.filter((m) => m.usuarioId === usuarioId && m.fecha === fecha).sort((a, b) => String(horaOficial(a)).localeCompare(String(horaOficial(b))))
-  const r = resumirJornada(todas.filter((m) => !m.anulada), { abierta: estadoActual(data, usuarioId).fecha === fecha && estadoActual(data, usuarioId).estado !== 'Sin fichar' })
-  const agregar = () => {
-    if (!nueva.hora || !nueva.motivo.trim()) return toast('Completá la hora y el motivo.', 'error')
-    const dia = nueva.diaSiguiente ? sumarDia(fecha) : fecha
-    const hora = new Date(`${dia}T${nueva.hora}:00`).toISOString()
-    add('fichajes', { usuarioId, tipo: nueva.tipo, fecha, hora, origen: 'Corrección', motivo: nueva.motivo.trim(), corregidoPor: usuario.id }, `Corrección de fichaje de ${persona?.nombre}: ${nueva.tipo} ${fmtDate(fecha)} ${nueva.hora}`)
-    setNueva({ tipo: 'Salida', hora: '', diaSiguiente: false, motivo: '' })
-    toast('Marca agregada.')
-  }
+  const e = estadoActual(data, usuarioId)
+  const r = resumirJornada(todas.filter((m) => !m.anulada), { abierta: e.fecha === fecha && e.estado !== 'Sin fichar' })
+  const pedidos = data.solicitudes_fichaje.filter((x) => x.usuarioId === usuarioId && x.fecha === fecha)
   return (
-    <Modal size="lg" title={`${persona?.nombre || 'Persona'} · ${fmtDate(fecha)}`} onClose={onClose}>
+    <Modal size="lg" title={`${persona?.nombre || 'Persona'} · ${fmtDate(fecha)}`} onClose={onClose} footer={<Btn variant="primary" icon={FilePen} onClick={() => setPedir({})}>Pedir corrección</Btn>}>
       <div className="fichaje-cifras" style={{ marginBottom: 12 }}>
         <div><small>Entrada</small><b className="mono">{fmtHora(r.entrada)}</b></div>
         <div><small>Salida</small><b className="mono">{fmtHora(r.salida)}</b></div>
@@ -352,22 +360,129 @@ function DetalleJornada({ usuarioId, fecha, onClose }) {
         <div><small>Extra</small><b className="mono">{r.extra ? fmtHoras(r.extra) : '—'}</b></div>
       </div>
       {r.incidencias.length > 0 && <div className="row" style={{ gap: 4, marginBottom: 8 }}>{r.incidencias.map((i) => <Badge key={i} tone="critical">{i}</Badge>)}</div>}
-      {todas.length === 0 ? <Empty icon={Clock}>No hay marcas este día.</Empty> : <ListaMarcas marcas={todas} onAnular={setAnular} />}
-      <div className="card" style={{ marginTop: 14 }}>
-        <div className="card-pad stack" style={{ gap: 10 }}>
-          <b>Agregar una marca</b>
-          <div className="row" style={{ alignItems: 'flex-end', gap: 10 }}>
-            <Field label="Tipo"><Select value={nueva.tipo} onChange={(e) => setNueva({ ...nueva, tipo: e.target.value })} options={TIPOS_MARCA} /></Field>
-            <Field label="Hora" req><Input type="time" value={nueva.hora} onChange={(e) => setNueva({ ...nueva, hora: e.target.value })} /></Field>
-            <label className="row small" style={{ paddingBottom: 8 }}><input type="checkbox" checked={nueva.diaSiguiente} onChange={(e) => setNueva({ ...nueva, diaSiguiente: e.target.checked })} />Al día siguiente (turno noche)</label>
-          </div>
-          <Field label="Motivo" req><Textarea value={nueva.motivo} onChange={(e) => setNueva({ ...nueva, motivo: e.target.value })} placeholder="Ej.: se olvidó de fichar la salida, confirmado con el encargado" /></Field>
-          <div><Btn variant="primary" icon={Plus} onClick={agregar}>Agregar marca</Btn></div>
-        </div>
-      </div>
-      {anular && <Confirm danger title="Anular marca" okLabel="Anular" pedirMotivo="Motivo" text={`${anular.tipo} de las ${fmtHora(horaOficial(anular))}. La marca queda tachada y registrada en la auditoría.`}
-        onCancel={() => setAnular(null)}
-        onOk={(motivo) => { update('fichajes', anular.id, { anulada: true, motivoAnulacion: motivo, anuladaPor: usuario.id, anuladaEn: ahoraISO() }, `Anulación de fichaje de ${persona?.nombre}: ${anular.tipo} ${fmtDateTime(horaOficial(anular))}`, motivo); setAnular(null); toast('Marca anulada.') }} />}
+      {todas.length === 0 ? <Empty icon={Clock}>No hay marcas este día.</Empty> : <ListaMarcas marcas={todas} onAnular={(m) => setPedir({ accion: 'anular', marcaId: m.id })} />}
+      {pedidos.length > 0 && <div style={{ marginTop: 14 }}><b>Pedidos de corrección de este día</b><TablaPedidos rows={pedidos} /></div>}
+      {pedir && <FormPedido usuarioId={usuarioId} fecha={fecha} fijarFecha {...pedir} onClose={() => setPedir(null)} />}
     </Modal>
+  )
+}
+
+// ---------- Pedidos de corrección (siempre pasan por aprobación) ----------
+const ACCIONES_PEDIDO = [
+  { value: 'agregar', label: 'Me olvidé de fichar: agregar una marca' },
+  { value: 'cambiar', label: 'Corregir la hora de una marca' },
+  { value: 'anular', label: 'Anular una marca equivocada' },
+]
+export function describirPedido(p) {
+  if (p.accion === 'agregar') return `Agregar ${p.tipo} ${fmtHora(p.hora)}`
+  if (p.accion === 'cambiar') return `Cambiar ${p.tipo} ${fmtHora(p.horaAnterior)} → ${fmtHora(p.hora)}`
+  return `Anular ${p.tipo} ${fmtHora(p.horaAnterior)}`
+}
+// Nadie aprueba un pedido propio ni uno que cargó (salvo el Administrador)
+export const puedeAprobar = (usuario, p) => puede(usuario, 'asistencia') && (usuario.rol === 'Administrador' || (p.usuarioId !== usuario.id && p.solicitadoPor !== usuario.id))
+
+function FormPedido({ usuarioId, fecha: fechaInicial, accion = 'agregar', tipo = 'Entrada', marcaId = '', fijarFecha, onClose }) {
+  const { data, usuario, add } = useApp()
+  const toast = useToast()
+  const [v, setV] = useState({ fecha: fechaInicial || hoy(), accion, tipo, marcaId, hora: '', diaSiguiente: false, motivo: '' })
+  const set = (k) => (e) => setV({ ...v, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const persona = data.usuarios.find((u) => u.id === usuarioId)
+  const marcas = marcasDe(data, usuarioId, v.fecha)
+  const marca = marcas.find((m) => m.id === v.marcaId)
+  const enviar = () => {
+    if (!v.fecha || v.fecha > hoy()) return toast('Elegí una fecha de hoy o anterior.', 'error')
+    if (v.accion !== 'agregar' && !marca) return toast('Elegí la marca.', 'error')
+    if (v.accion !== 'anular' && !v.hora) return toast('Poné la hora.', 'error')
+    if (!v.motivo.trim()) return toast('Contá el motivo.', 'error')
+    let hora = null
+    if (v.accion !== 'anular') {
+      hora = new Date(`${v.diaSiguiente ? sumarDia(v.fecha) : v.fecha}T${v.hora}:00`).toISOString()
+      if (new Date(hora) > new Date()) return toast('No se puede pedir una marca a futuro.', 'error')
+    }
+    const p = {
+      usuarioId, solicitadoPor: usuario.id, fecha: v.fecha, accion: v.accion, tipo: v.accion === 'agregar' ? v.tipo : marca.tipo,
+      hora, marcaId: marca?.id || null, horaAnterior: marca ? horaOficial(marca) : null, motivo: v.motivo.trim(), estado: 'Pendiente',
+    }
+    add('solicitudes_fichaje', p, `Pedido de corrección de fichaje de ${persona?.nombre}: ${describirPedido(p)} (${fmtDate(v.fecha)})`)
+    toast('Pedido enviado. Queda pendiente hasta que lo aprueben.')
+    onClose()
+  }
+  return (
+    <Modal title={`Pedir corrección${usuarioId !== usuario.id ? ` · ${persona?.nombre}` : ''}`} onClose={onClose} footer={<><Btn onClick={onClose}>Volver</Btn><Btn variant="primary" onClick={enviar}>Enviar para aprobación</Btn></>}>
+      <div className="stack" style={{ gap: 12 }}>
+        <Field label="Fecha de la jornada" req><Input type="date" value={v.fecha} max={hoy()} disabled={fijarFecha} onChange={(e) => setV({ ...v, fecha: e.target.value, marcaId: '' })} /></Field>
+        <Field label="Qué hay que corregir" req><Select value={v.accion} onChange={(e) => setV({ ...v, accion: e.target.value, marcaId: e.target.value === 'agregar' ? '' : v.marcaId })} options={ACCIONES_PEDIDO} /></Field>
+        {v.accion === 'agregar'
+          ? <Field label="Tipo de marca" req><Select value={v.tipo} onChange={set('tipo')} options={TIPOS_MARCA} /></Field>
+          : <Field label="Marca" req hint={marcas.length ? '' : 'No hay marcas ese día.'}><Select placeholder="Elegí…" value={v.marcaId} onChange={set('marcaId')} options={marcas.map((m) => ({ value: m.id, label: `${m.tipo} ${fmtHora(horaOficial(m))}` }))} /></Field>}
+        {v.accion !== 'anular' && (
+          <div className="row" style={{ alignItems: 'flex-end', gap: 10 }}>
+            <Field label={v.accion === 'cambiar' ? 'Hora correcta' : 'Hora'} req><Input type="time" value={v.hora} onChange={set('hora')} /></Field>
+            <label className="row small" style={{ paddingBottom: 8 }}><input type="checkbox" checked={v.diaSiguiente} onChange={set('diaSiguiente')} />Al día siguiente (turno noche)</label>
+          </div>
+        )}
+        <Field label="Motivo" req><Textarea value={v.motivo} onChange={set('motivo')} placeholder="Ej.: me quedé sin batería y salí a las 17:00" /></Field>
+      </div>
+    </Modal>
+  )
+}
+
+function useResolverPedido() {
+  const { data, usuario, add, update } = useApp()
+  const toast = useToast()
+  const nombreDe = (id) => data.usuarios.find((u) => u.id === id)?.nombre || '—'
+  const aprobar = (p) => {
+    if (!puedeAprobar(usuario, p)) return toast('No podés aprobar un pedido tuyo o que cargaste vos.', 'error')
+    const marca = p.marcaId && data.fichajes.find((m) => m.id === p.marcaId)
+    if (p.accion !== 'agregar' && (!marca || marca.anulada)) return toast('La marca de este pedido ya no existe o ya fue anulada. Rechazalo.', 'error')
+    const ref = `pedido de ${nombreDe(p.usuarioId)} (${fmtDate(p.fecha)})`
+    if (marca) update('fichajes', marca.id, { anulada: true, motivoAnulacion: p.accion === 'cambiar' ? `Hora corregida: ${p.motivo}` : p.motivo, anuladaPor: usuario.id, anuladaEn: ahoraISO(), solicitudId: p.id }, `Anulación de fichaje por ${ref}`, p.motivo)
+    if (p.accion !== 'anular') add('fichajes', { usuarioId: p.usuarioId, tipo: p.tipo, fecha: p.fecha, hora: p.hora, origen: 'Corrección', motivo: p.motivo, solicitudId: p.id, aprobadoPor: usuario.id }, `Marca agregada por ${ref}: ${p.tipo} ${fmtHora(p.hora)}`)
+    update('solicitudes_fichaje', p.id, { estado: 'Aprobada', resueltoPor: usuario.id, resueltoEn: ahoraISO() }, `Aprobación de ${ref}`, describirPedido(p))
+    toast('Pedido aprobado y aplicado.')
+  }
+  const rechazar = (p, motivo) => {
+    update('solicitudes_fichaje', p.id, { estado: 'Rechazada', resueltoPor: usuario.id, resueltoEn: ahoraISO(), motivoRechazo: motivo }, `Rechazo de pedido de ${nombreDe(p.usuarioId)} (${fmtDate(p.fecha)})`, motivo)
+    toast('Pedido rechazado.')
+  }
+  return { aprobar, rechazar }
+}
+
+function TablaPedidos({ rows, propios }) {
+  const { data, usuario } = useApp()
+  const { aprobar, rechazar } = useResolverPedido()
+  const [rech, setRech] = useState(null)
+  const nombreDe = (id) => data.usuarios.find((u) => u.id === id)?.nombre || '—'
+  const orden = [...rows].sort((a, b) => (b.estado === 'Pendiente') - (a.estado === 'Pendiente') || String(b.creadoEn).localeCompare(String(a.creadoEn)))
+  return (
+    <>
+      <DataTable rows={orden} empty={propios ? 'No hiciste pedidos de corrección.' : 'No hay pedidos.'} columns={[
+        { key: 'fecha', label: 'Jornada', render: (r) => fmtDate(r.fecha), value: (r) => r.fecha },
+        ...(propios ? [] : [{ key: 'persona', label: 'Persona', value: (r) => nombreDe(r.usuarioId) }]),
+        { key: 'pedido', label: 'Pedido', primary: true, value: describirPedido },
+        { key: 'motivo', label: 'Motivo', value: (r) => r.motivo + (r.solicitadoPor && r.solicitadoPor !== r.usuarioId ? ` (cargado por ${nombreDe(r.solicitadoPor)})` : '') },
+        { key: 'estado', label: 'Estado', render: (r) => <Badge>{r.estado}</Badge>, value: (r) => r.estado },
+        { key: 'resp', label: 'Respuesta', value: (r) => (r.estado === 'Pendiente' ? '—' : `${nombreDe(r.resueltoPor)} · ${fmtDateTime(r.resueltoEn)}${r.motivoRechazo ? ` · ${r.motivoRechazo}` : ''}`) },
+        ...(propios ? [] : [{ key: 'acts', label: '', acts: true, sortable: false, noExport: true, render: (r) => r.estado !== 'Pendiente' ? null : puedeAprobar(usuario, r)
+          ? <span className="row" style={{ gap: 6 }}><Btn size="sm" variant="primary" icon={Check} onClick={(e) => { e.stopPropagation(); aprobar(r) }}>Aprobar</Btn><Btn size="sm" icon={X} onClick={(e) => { e.stopPropagation(); setRech(r) }}>Rechazar</Btn></span>
+          : <span className="muted small">Lo aprueba otra persona</span> }]),
+      ]} />
+      {rech && <Confirm danger title="Rechazar pedido" okLabel="Rechazar" pedirMotivo="Motivo del rechazo" text={`${nombreDe(rech.usuarioId)} · ${fmtDate(rech.fecha)}: ${describirPedido(rech)}`} onCancel={() => setRech(null)} onOk={(m) => { rechazar(rech, m); setRech(null) }} />}
+    </>
+  )
+}
+
+function PedidosEquipo() {
+  const { data } = useApp()
+  const [estado, setEstado] = useState('Pendiente')
+  const rows = data.solicitudes_fichaje.filter((x) => !estado || x.estado === estado)
+  return (
+    <Card>
+      <div className="toolbar">
+        <Field label="Estado"><Select placeholder="Todos" value={estado} onChange={(e) => setEstado(e.target.value)} options={['Pendiente', 'Aprobada', 'Rechazada']} /></Field>
+        <span className="muted small grow" style={{ paddingBottom: 8 }}>Las marcas solo cambian cuando se aprueba el pedido. Nadie aprueba sus propios pedidos ni los que cargó (salvo el Administrador).</span>
+      </div>
+      <TablaPedidos rows={rows} />
+    </Card>
   )
 }

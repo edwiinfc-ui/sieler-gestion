@@ -74,6 +74,10 @@ export function calcularAlertas(data, usuario) {
       const u = data.usuarios.find((x) => x.id === j.usuarioId)
       out.push({ id: 'fi-' + j.id, tipo: 'Fichaje sin salida', nivel: 'warning', texto: `${u?.nombre || '—'} no fichó la salida del ${j.fecha.split('-').reverse().join('/')}`, ruta: '/asistencia' })
     }
+    for (const p of data.solicitudes_fichaje.filter((p) => p.estado === 'Pendiente' && (usuario.rol === 'Administrador' || (p.usuarioId !== usuario.id && p.solicitadoPor !== usuario.id)))) {
+      const u = data.usuarios.find((x) => x.id === p.usuarioId)
+      out.push({ id: 'fp-' + p.id, tipo: 'Corrección de fichaje por aprobar', nivel: 'info', texto: `${u?.nombre || '—'} · ${p.fecha.split('-').reverse().join('/')}: ${p.motivo}`, ruta: '/asistencia?tab=pedidos' })
+    }
   }
   return out
 }
@@ -99,6 +103,10 @@ export function calcularNotificaciones(data, usuario) {
       const h = data.herramientas.find((x) => x.id === p.herramientaId)
       out.push({ id: 'nh-' + p.id, texto: `Tenés asignada la herramienta ${h?.nombre || ''}`, ruta: '/patrimonio', fecha: p.creadoEn })
     }
+  }
+  for (const p of data.solicitudes_fichaje) {
+    if (p.usuarioId === usuario.id && p.estado !== 'Pendiente')
+      out.push({ id: 'nf-' + p.id + p.estado, texto: `Tu pedido de corrección de fichaje del ${p.fecha.split('-').reverse().join('/')} fue ${p.estado === 'Aprobada' ? 'aprobado' : 'rechazado'}${p.motivoRechazo ? `: ${p.motivoRechazo}` : ''}`, ruta: '/fichaje', fecha: p.resueltoEn })
   }
   const leidas = new Set(data.notificaciones_leidas.filter((n) => n.usuarioId === usuario.id).map((n) => n.notifId))
   return out.map((n) => ({ ...n, leida: leidas.has(n.id) })).sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')))
