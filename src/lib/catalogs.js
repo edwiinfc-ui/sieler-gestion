@@ -16,7 +16,28 @@ export const EMPRESA_DEFAULT = {
   stockMinimoDefault: 5,
 }
 
-export const BRANDING_DEFAULT = { nombre: 'Sieler', subtitulo: 'Gestión operativa', color: '#0f5fa8', acento: '#f2b705', logo: '' }
+export const LOGO_SIELER = 'https://sielerservicios.com/wp-content/uploads/2022/08/main-logo.png'
+export const BRANDING_DEFAULT = { nombre: 'Sieler', subtitulo: 'Servicios Integrales', color: '#0b6fa8', acento: '#29a8e0', logo: LOGO_SIELER }
+
+// Pantalla de ingreso (portada): textos y avisos editables en Configuración → Pantalla de ingreso.
+// Se puede leer sin iniciar sesión (ver política registros_portada en supabase/schema.sql).
+export const PORTADA_DEFAULT = {
+  antetitulo: 'SIELER',
+  titulo: 'Servicios Integrales',
+  texto: 'Instalaciones eléctricas, climatización, seguridad y energías renovables. Ingresá para fichar, ver tus servicios y gestionar obras y stock.',
+  servicios: ['Instalaciones eléctricas', 'Climatización', 'Sistemas de seguridad', 'Energías renovables'],
+  mostrarServicios: true,
+  mostrarContacto: true,
+  avisos: [], // { id, titulo, texto, tipo: info|importante|urgente|ok, desde, hasta, activo, enSistema }
+}
+export const TIPOS_AVISO = [
+  { value: 'info', label: 'Información', tono: 'info' },
+  { value: 'importante', label: 'Importante', tono: 'warning' },
+  { value: 'urgente', label: 'Urgente', tono: 'critical' },
+  { value: 'ok', label: 'Buena noticia', tono: 'good' },
+]
+export const avisosVigentes = (portada, hoyStr, soloSistema = false) =>
+  (portada?.avisos || []).filter((a) => a.activo !== false && (a.titulo || a.texto) && (!a.desde || a.desde <= hoyStr) && (!a.hasta || a.hasta >= hoyStr) && (!soloSistema || a.enSistema))
 
 // ---------------- Valores por defecto ----------------
 const D = {

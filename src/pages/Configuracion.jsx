@@ -1,18 +1,19 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Plus, Trash2, ArrowUp, ArrowDown, Download, Upload, Sun, Moon, Monitor, Lock, ImagePlus } from 'lucide-react'
+import { Plus, Trash2, ArrowUp, ArrowDown, Download, Upload, Sun, Moon, Monitor, Lock, ImagePlus, Eye } from 'lucide-react'
 import { useApp, COLECCIONES } from '../lib/store'
 import { useTheme } from '../lib/theme'
 import {
   CONDICIONES_IVA, PERMISOS, TODOS_PERMISOS, REGLAS_DEFAULT, NOTIF_DEFAULT, BRANDING_DEFAULT,
-  CATEGORIAS, UNIDADES, TIPOS_SERVICIO, CONDICIONES_VENTA, ESTADOS, ROLES_INFO, PERMISOS_ROL, REGLAS, NOTIF, ALICUOTAS,
+  PORTADA_DEFAULT, TIPOS_AVISO, CATEGORIAS, UNIDADES, TIPOS_SERVICIO, CONDICIONES_VENTA, ESTADOS, ROLES_INFO, PERMISOS_ROL, REGLAS, NOTIF, ALICUOTAS,
 } from '../lib/catalogs'
-import { hoy, fmtDate, compressImage, blobToDataURL } from '../lib/utils'
+import { hoy, fmtDate, compressImage, blobToDataURL, uid } from '../lib/utils'
 import { Badge, Btn, Card, CardHead, Field, Input, Modal, PageHead, Select, Textarea, useForm, useToast } from '../components/ui'
 import { UsuariosTabla } from './Admin'
+import { PortadaHero, Aviso, OpcionesAcceso } from './Login'
 
 const TABS = [
-  ['empresa', 'Empresa'], ['marca', 'Marca y apariencia'], ['moneda', 'Moneda e impuestos'], ['unidades', 'Unidades de medida'],
+  ['empresa', 'Empresa'], ['marca', 'Marca y apariencia'], ['portada', 'Pantalla de ingreso y avisos'], ['moneda', 'Moneda e impuestos'], ['unidades', 'Unidades de medida'],
   ['categorias', 'Categorías'], ['estados', 'Estados'], ['tipos', 'Tipos de servicio'], ['stock', 'Stock mínimo'],
   ['reglas', 'Reglas de aprobación'], ['notificaciones', 'Notificaciones'], ['usuarios', 'Usuarios'], ['permisos', 'Roles y permisos'], ['respaldo', 'Respaldo'],
 ]
@@ -37,6 +38,7 @@ export default function Configuracion() {
         <section className="cfg-body" aria-label={titulo}>
           {tab === 'empresa' && <Empresa />}
           {tab === 'marca' && <Marca />}
+          {tab === 'portada' && <Portada />}
           {tab === 'moneda' && <Moneda />}
           {tab === 'unidades' && <ListaSimple clave="unidades" titulo="Unidades de medida" actual={UNIDADES} desc="Las que se eligen al dar de alta un material." coleccion="materiales" campo="unidad" />}
           {tab === 'categorias' && <Categorias />}
@@ -91,8 +93,13 @@ function Empresa() {
 }
 
 // ---------------- Marca ----------------
-const COLORES = ['#0f5fa8', '#1d4ed8', '#0e7490', '#15803d', '#b45309', '#b91c1c', '#7c3aed', '#334155']
-const ACENTOS = ['#f2b705', '#f97316', '#22c55e', '#06b6d4', '#e11d48', '#a3a3a3']
+const COLORES = ['#0b6fa8', '#0f5fa8', '#1d4ed8', '#0e7490', '#15803d', '#b45309', '#b91c1c', '#7c3aed', '#334155']
+const ACENTOS = ['#29a8e0', '#f2b705', '#f97316', '#22c55e', '#06b6d4', '#e11d48', '#a3a3a3']
+function LogoPrev({ b }) {
+  const [err, setErr] = useState('')
+  return b.logo && err !== b.logo ? <img src={b.logo} alt="Logo" onError={() => setErr(b.logo)} /> : <span>{(b.nombre || 'S')[0]}</span>
+}
+
 function Marca() {
   const { branding, guardarConfig } = useApp()
   const { pref, setPref } = useTheme()
@@ -115,7 +122,7 @@ function Marca() {
           <Field label="Subtítulo"><Input value={b.subtitulo} onChange={(e) => setB({ ...b, subtitulo: e.target.value })} /></Field>
           <Field label="Logo" hint="PNG, JPG o SVG. Se ve mejor con fondo transparente." className="span2">
             <div className="row">
-              <div className="logo-prev">{b.logo ? <img src={b.logo} alt="Logo" /> : <span>{(b.nombre || 'S')[0]}</span>}</div>
+              <div className="logo-prev"><LogoPrev b={b} /></div>
               <Btn icon={ImagePlus} onClick={() => file.current.click()}>Subir logo</Btn>
               {b.logo && <Btn variant="ghost" onClick={() => setB({ ...b, logo: '' })}>Quitar</Btn>}
               <input ref={file} type="file" accept="image/*" hidden onChange={subirLogo} />
@@ -139,11 +146,95 @@ function Marca() {
         </Pie>
       </Card>
       <Card>
-        <CardHead title="Tema en este dispositivo" sub="Cada persona elige el suyo." />
-        <div className="card-pad row">
-          {[['claro', Sun, 'Claro'], ['oscuro', Moon, 'Oscuro'], ['sistema', Monitor, 'Según el dispositivo']].map(([k, I, l]) => <Btn key={k} variant={pref === k ? 'primary' : ''} icon={I} onClick={() => setPref(k)}>{l}</Btn>)}
+        <CardHead title="Tema y accesibilidad en este dispositivo" sub="Cada persona elige el suyo. Alto contraste: textos y bordes más marcados. Texto grande: todo un 15 % más grande." />
+        <div className="card-pad stack" style={{ gap: 10 }}>
+          <div className="row">{[['claro', Sun, 'Claro'], ['oscuro', Moon, 'Oscuro'], ['sistema', Monitor, 'Según el dispositivo']].map(([k, I, l]) => <Btn key={k} variant={pref === k ? 'primary' : ''} icon={I} onClick={() => setPref(k)}>{l}</Btn>)}</div>
+          <OpcionesAcceso conTema={false} />
         </div>
       </Card>
+    </div>
+  )
+}
+
+// ---------------- Pantalla de ingreso y avisos ----------------
+function Portada() {
+  const { data, guardarConfig, empresa, branding } = useApp()
+  const toast = useToast()
+  const [p, setP] = useState(() => ({ ...clon(PORTADA_DEFAULT), ...quitarMeta(data.config.find((c) => c.id === 'portada')) }))
+  const [ver, setVer] = useState(false)
+  const set = (k) => (e) => setP({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const setAviso = (id, patch) => setP({ ...p, avisos: p.avisos.map((a) => (a.id === id ? { ...a, ...patch } : a)) })
+  const nuevo = () => setP({ ...p, avisos: [{ id: uid('av'), titulo: '', texto: '', tipo: 'info', desde: hoy(), hasta: '', activo: true, enSistema: true }, ...p.avisos] })
+  const mover = (i, d) => { const l = [...p.avisos]; [l[i], l[i + d]] = [l[i + d], l[i]]; setP({ ...p, avisos: l }) }
+  const guardar = () => {
+    const avisos = p.avisos.filter((a) => a.titulo.trim() || a.texto.trim())
+    guardarConfig('portada', { ...p, avisos }, 'Cambio de la pantalla de ingreso y avisos')
+    setP({ ...p, avisos })
+    toast('Pantalla de ingreso guardada.')
+  }
+  const sw = (k, l, hint, val, on) => (
+    <label className="regla"><input type="checkbox" checked={!!val} onChange={on} /><span><b>{l}</b>{hint && <small>{hint}</small>}</span></label>
+  )
+  return (
+    <div className="stack">
+      <Card>
+        <CardHead title="Pantalla de ingreso" sub="Lo que ve cualquier persona antes de poner su email y contraseña.">
+          <Btn size="sm" icon={Eye} onClick={() => setVer(true)}>Vista previa</Btn>
+        </CardHead>
+        <div className="card-pad grid g2">
+          <Field label="Texto chico de arriba" hint="Ej.: SIELER"><Input value={p.antetitulo} onChange={set('antetitulo')} /></Field>
+          <Field label="Título"><Input value={p.titulo} onChange={set('titulo')} /></Field>
+          <Field label="Descripción" className="span2"><Textarea value={p.texto} onChange={set('texto')} /></Field>
+          <Field label="Servicios que se muestran" hint="Escribí y tocá Enter." className="span2"><Chips items={p.servicios || []} onChange={(servicios) => setP({ ...p, servicios })} /></Field>
+          {sw('mostrarServicios', 'Mostrar la lista de servicios', '', p.mostrarServicios, set('mostrarServicios'))}
+          {sw('mostrarContacto', 'Mostrar dirección, teléfono y email', 'Salen de Configuración → Empresa.', p.mostrarContacto, set('mostrarContacto'))}
+        </div>
+        <div className="card-pad muted small" style={{ paddingTop: 0 }}>El logo y los colores se cambian en Marca y apariencia.</div>
+        <Pie onGuardar={guardar}><Btn variant="ghost" onClick={() => setP({ ...clon(PORTADA_DEFAULT), avisos: p.avisos })}>Volver a los textos originales</Btn></Pie>
+      </Card>
+
+      <Card>
+        <CardHead title={`Avisos (${p.avisos.length})`} sub="Mensajes para el equipo: aparecen en la pantalla de ingreso y, si querés, arriba de todo dentro del sistema. Se muestran solo entre las fechas indicadas.">
+          <Btn size="sm" variant="primary" icon={Plus} onClick={nuevo}>Nuevo aviso</Btn>
+        </CardHead>
+        <div className="card-pad stack">
+          {p.avisos.length === 0 && <div className="muted">No hay avisos. Ej.: «El viernes 20 no se trabaja», «Recordá fichar al llegar a la obra».</div>}
+          {p.avisos.map((a, i) => (
+            <div key={a.id} className="cat-fila">
+              <div className="grid g2">
+                <Field label="Título"><Input value={a.titulo} onChange={(e) => setAviso(a.id, { titulo: e.target.value })} placeholder="Ej.: Feriado" /></Field>
+                <Field label="Tipo"><Select value={a.tipo} onChange={(e) => setAviso(a.id, { tipo: e.target.value })} options={TIPOS_AVISO} /></Field>
+                <Field label="Mensaje" className="span2"><Textarea value={a.texto} onChange={(e) => setAviso(a.id, { texto: e.target.value })} /></Field>
+                <Field label="Mostrar desde"><Input type="date" value={a.desde || ''} onChange={(e) => setAviso(a.id, { desde: e.target.value })} /></Field>
+                <Field label="Hasta" hint="Vacío = sin vencimiento."><Input type="date" value={a.hasta || ''} onChange={(e) => setAviso(a.id, { hasta: e.target.value })} /></Field>
+              </div>
+              <div className="row" style={{ gap: 16 }}>
+                <label className="check"><input type="checkbox" checked={a.activo !== false} onChange={(e) => setAviso(a.id, { activo: e.target.checked })} />Activo</label>
+                <label className="check"><input type="checkbox" checked={!!a.enSistema} onChange={(e) => setAviso(a.id, { enSistema: e.target.checked })} />Mostrar también dentro del sistema</label>
+                <span className="grow" />
+                <Btn size="sm" variant="ghost" icon={ArrowUp} disabled={i === 0} onClick={() => mover(i, -1)} aria-label="Subir" />
+                <Btn size="sm" variant="ghost" icon={ArrowDown} disabled={i === p.avisos.length - 1} onClick={() => mover(i, 1)} aria-label="Bajar" />
+                <Btn size="sm" variant="ghost" icon={Trash2} onClick={() => setP({ ...p, avisos: p.avisos.filter((x) => x.id !== a.id) })}>Borrar</Btn>
+              </div>
+              {(a.titulo || a.texto) && <Aviso a={a} />}
+            </div>
+          ))}
+        </div>
+        <Pie onGuardar={guardar} />
+      </Card>
+      {ver && (
+        <Modal title="Vista previa de la pantalla de ingreso" size="lg" onClose={() => setVer(false)}>
+          <div className="ingreso-preview">
+            <div className="ingreso">
+              <PortadaHero portada={p} branding={branding} empresa={empresa} />
+              <main className="ingreso-panel">
+                <div className="ingreso-avisos">{p.avisos.filter((a) => a.activo !== false && (a.titulo || a.texto)).map((a) => <Aviso key={a.id} a={a} />)}</div>
+                <div className="ingreso-caja"><h2>Ingresar</h2><p className="sub">Con tu email y contraseña.</p><div className="stack"><Field label="Email"><Input disabled /></Field><Field label="Contraseña"><Input disabled /></Field><button className="btn primary" disabled>Ingresar</button></div></div>
+              </main>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

@@ -107,3 +107,9 @@ begin
 end $$;
 drop trigger if exists registros_fichaje_hora on public.registros;
 create trigger registros_fichaje_hora before insert or update on public.registros for each row execute function public.fichaje_hora_servidor();
+
+-- 9) Pantalla de ingreso: la portada (textos y avisos) y la marca se pueden leer sin iniciar sesión.
+--    Solo esos dos registros de configuración; todo lo demás sigue protegido.
+drop policy if exists registros_portada on public.registros;
+create policy registros_portada on public.registros for select to anon, authenticated
+  using (coleccion = 'config' and id in ('portada', 'branding'));

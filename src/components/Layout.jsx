@@ -8,7 +8,10 @@ import {
 import { useApp } from '../lib/store'
 import { useTheme } from '../lib/theme'
 import { calcularAlertas, calcularNotificaciones, puede, puedeAlguno, veTodo } from '../lib/domain'
-import { matches } from '../lib/utils'
+import { matches, hoy } from '../lib/utils'
+import { PORTADA_DEFAULT, avisosVigentes } from '../lib/catalogs'
+import { ICONO_AVISO, tonoAviso, OpcionesAcceso } from '../pages/Login'
+import { X } from 'lucide-react'
 
 export const NAV = [
   { titulo: 'Principal', items: [
@@ -58,6 +61,12 @@ export const NAV = [
   { titulo: '', items: [{ to: '/ayuda', label: 'Ayuda', icon: HelpCircle }] },
 ]
 
+// Logo con respaldo: si la imagen no carga, muestra la inicial
+export function LogoMarca({ branding }) {
+  const [err, setErr] = useState('')
+  return branding.logo && err !== branding.logo ? <img src={branding.logo} alt="" onError={() => setErr(branding.logo)} /> : (branding.nombre || 'S')[0]
+}
+
 export const iniciales = (n = '') => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase() || '?'
 
 export default function Layout() {
@@ -78,6 +87,9 @@ export default function Layout() {
     return () => document.removeEventListener('mousedown', h)
   }, [])
 
+  const [cerrados, setCerrados] = useState(() => { try { return JSON.parse(localStorage.getItem('sieler.avisosCerrados') || '[]') } catch { return [] } })
+  const avisos = avisosVigentes({ ...PORTADA_DEFAULT, ...(data.config.find((c) => c.id === 'portada') || {}) }, hoy(), true).filter((a) => !cerrados.includes(a.id + (a.actualizado || '')))
+  const cerrarAviso = (a) => { const l = [...cerrados, a.id + (a.actualizado || '')].slice(-50); setCerrados(l); try { localStorage.setItem('sieler.avisosCerrados', JSON.stringify(l)) } catch {} }
   const alertas = useMemo(() => calcularAlertas(data, usuario), [data, usuario])
   const notifs = useMemo(() => calcularNotificaciones(data, usuario).filter((n) => !n.leida), [data, usuario])
   const grupos = NAV.map((g) => ({ ...g, items: g.items.filter((i) => puedeAlguno(usuario, i.perm)) })).filter((g) => g.items.length)
@@ -102,7 +114,7 @@ export default function Layout() {
     <div className="app">
       <div className={`drawer-overlay ${drawer ? 'open' : ''}`} onClick={() => setDrawer(false)} />
       <aside className={`sidebar ${drawer ? 'open' : ''}`}>
-        <div className="brand"><div className="brand-logo">{branding.logo ? <img src={branding.logo} alt="" /> : (branding.nombre || 'S')[0]}</div><div><b>{branding.nombre}</b><small>{branding.subtitulo}</small></div></div>
+        <div className="brand"><div className="brand-logo"><LogoMarca branding={branding} /></div><div><b>{branding.nombre}</b><small>{branding.subtitulo}</small></div></div>
         <nav className="nav">
           {grupos.map((g) => (
             <div className="nav-group" key={g.titulo || 'x'}>
@@ -118,6 +130,11 @@ export default function Layout() {
 
       <div className="main">
         {modo === 'local' && <div className="banner no-print"><span className="largo">Modo local: los datos se guardan solo en este navegador. Para guardarlos en la nube y compartirlos entre usuarios, conectá Supabase (ver <NavLink to="/ayuda">Ayuda</NavLink>).</span><span className="corto">Modo local: datos solo en este celular. <NavLink to="/ayuda">Ayuda</NavLink></span></div>}
+        {avisos.map((a) => { const I = ICONO_AVISO[a.tipo]; return (
+          <div key={a.id} className={`aviso-sis t-${tonoAviso(a.tipo)} no-print`} role={a.tipo === 'urgente' ? 'alert' : 'note'}>
+            {I && <I aria-hidden="true" />}<div>{a.titulo && <b>{a.titulo}</b>}<span style={{ whiteSpace: 'pre-line', color: 'var(--text)' }}>{a.texto}</span></div>
+            <button className="x" onClick={() => cerrarAviso(a)} aria-label="Cerrar aviso"><X size={16} /></button>
+          </div>) })}
         {error && <div className="banner" style={{ background: 'var(--critical-soft)', color: 'var(--critical)' }}>{error} <a href="#" onClick={(e) => { e.preventDefault(); setError('') }}>Cerrar</a></div>}
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setDrawer(true)} aria-label="Menú"><Menu /></button>
@@ -148,6 +165,10 @@ export default function Layout() {
                       <button key={k} className={`btn sm ${pref === k ? 'primary' : ''}`} onClick={() => setPref(k)}><I />{l}</button>
                     ))}
                   </div>
+                </div>
+                <div className="item" style={{ cursor: 'default' }}>
+                  <small style={{ marginBottom: 6 }}>Accesibilidad</small>
+                  <OpcionesAcceso conTema={false} />
                 </div>
                 <button className="item" onClick={logout}><LogOut size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Cerrar sesión</button>
               </div>
