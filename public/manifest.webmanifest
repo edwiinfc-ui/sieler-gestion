@@ -1,9 +1,24 @@
 {
+  "id": "./",
   "name": "Sieler · Gestión",
   "short_name": "Sieler",
+  "description": "Fichaje, servicios, obras y stock de Sieler Servicios Integrales.",
+  "lang": "es-AR",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1f6fd1",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "background_color": "#0e1114",
+  "theme_color": "#0e1114",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Fichar", "short_name": "Fichar", "description": "Fichar entrada, pausa o salida", "url": "./#/fichaje", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Servicios", "short_name": "Servicios", "url": "./#/servicios", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Pedir materiales", "short_name": "Pedir", "url": "./#/solicitar-materiales", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
 }

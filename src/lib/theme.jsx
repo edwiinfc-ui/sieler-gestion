@@ -29,7 +29,7 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
     localStorage.setItem('sieler.tema', pref)
-    document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', oscuro ? '#0f1318' : '#1f6fd1'))
+    document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', oscuro ? '#181c21' : '#ffffff'))
   }, [oscuro, pref])
 
   const ciclar = () => setPref((p) => (p === 'sistema' ? (oscuro ? 'claro' : 'oscuro') : p === 'claro' ? 'oscuro' : 'claro'))
