@@ -6,7 +6,7 @@ import { BRANDING_DEFAULT, LOGO_SIELER, PORTADA_DEFAULT, TIPOS_AVISO, avisosVige
 import { hoy } from '../lib/utils'
 import { Btn, Field, Input } from '../components/ui'
 import { iniciales } from '../components/Layout'
-import { Moon, Sun, Contrast, ALargeSmall, Info, AlertTriangle, AlertOctagon, CheckCircle2, MapPin, Phone, Mail } from 'lucide-react'
+import { Moon, Sun, Contrast, ALargeSmall, Info, AlertTriangle, AlertOctagon, CheckCircle2, MapPin, Phone, Mail, Zap, Snowflake, ShieldCheck, SunMedium, Wrench } from 'lucide-react'
 
 export const ICONO_AVISO = { info: Info, importante: AlertTriangle, urgente: AlertOctagon, ok: CheckCircle2 }
 export const tonoAviso = (t) => TIPOS_AVISO.find((x) => x.value === t)?.tono || 'info'
@@ -36,20 +36,60 @@ function usePortada() {
   return { portada, branding }
 }
 
-// Trazos decorativos (inspirados en el sitio: líneas azules redondeadas sobre fondo oscuro)
-function Lineas() {
+// Fondo animado: trazas de circuito con pulsos de energía que recorren las líneas,
+// nodos que laten y las formas redondeadas del sitio que se dibujan al entrar.
+const TRAZAS = [
+  'M -20 170 H 210 q 20 0 20 20 V 320 q 0 20 20 20 H 520',
+  'M 820 110 H 650 q -20 0 -20 20 V 410 q 0 20 -20 20 H 470',
+  'M 90 940 V 770 q 0 -20 20 -20 H 350 q 20 0 20 -20 V 610',
+  'M 820 690 H 710 q -20 0 -20 -20 V 560',
+  'M 300 -20 V 80 q 0 20 20 20 H 460',
+  'M -20 520 H 120 q 20 0 20 20 V 640',
+]
+const NODOS = [[520, 340], [470, 430], [370, 610], [690, 560], [460, 100], [140, 640]]
+function Circuito() {
   return (
     <svg className="lineas" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g fill="none" strokeWidth="2">
-        <rect x="560" y="-120" width="150" height="520" rx="75" stroke="#009cde" opacity=".55" />
-        <rect x="620" y="300" width="130" height="700" rx="65" stroke="#2ea3f2" opacity=".35" />
-        <rect x="430" y="520" width="110" height="480" rx="55" stroke="#009cde" opacity=".3" />
-        <path d="M120 -10 V120 a55 55 0 0 0 110 0 V-10" stroke="#ffffff" strokeDasharray="2 7" opacity=".45" />
-        <circle cx="700" cy="610" r="9" stroke="#2ea3f2" opacity=".8" />
+      <defs>
+        <filter id="brillo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+      </defs>
+      <g fill="none" strokeLinecap="round">
+        <rect className="dibujo" pathLength="1" x="560" y="-120" width="150" height="520" rx="75" stroke="#009cde" strokeWidth="2" opacity=".45" />
+        <rect className="dibujo d2" pathLength="1" x="620" y="300" width="130" height="700" rx="65" stroke="#2ea3f2" strokeWidth="2" opacity=".3" />
+        <path className="dibujo d3" pathLength="1" d="M120 -10 V120 a55 55 0 0 0 110 0 V-10" stroke="#ffffff" strokeWidth="2" strokeDasharray="2 7" opacity=".35" />
+        {TRAZAS.map((d, i) => <path key={'t' + i} d={d} stroke="#1c88c7" strokeWidth="1.5" opacity=".35" />)}
+        {TRAZAS.map((d, i) => <path key={'p' + i} className="pulso" style={{ animationDelay: `${i * 0.9}s`, animationDuration: `${3.6 + (i % 3) * 0.8}s` }} pathLength="1000" d={d} stroke="#5fd0ff" strokeWidth="2.5" filter="url(#brillo)" />)}
       </g>
-      <rect x="548" y="208" width="18" height="18" fill="#009cde" />
-      <rect x="380" y="90" width="9" height="9" fill="#2ea3f2" opacity=".7" />
+      {NODOS.map(([x, y], i) => (
+        <g key={'n' + i}>
+          <circle className="nodo-halo" style={{ animationDelay: `${i * 0.5}s` }} cx={x} cy={y} r="9" fill="none" stroke="#2ea3f2" strokeWidth="1.5" />
+          <rect x={x - 4} y={y - 4} width="8" height="8" fill="#009cde" />
+        </g>
+      ))}
     </svg>
+  )
+}
+
+const ICONOS_SERVICIO = [[/el[eé]ctric|tablero|cable/i, Zap], [/clima|aire|fr[ií]o|split/i, Snowflake], [/segur|cctv|alarma|acceso/i, ShieldCheck], [/energ|solar|renovable/i, SunMedium]]
+const iconoServicio = (t) => (ICONOS_SERVICIO.find(([r]) => r.test(t)) || [null, Wrench])[1]
+
+// Servicios que van rotando, con su ícono
+function Rotador({ items }) {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    if (!items?.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setInterval(() => setI((x) => (x + 1) % items.length), 2600)
+    return () => clearInterval(t)
+  }, [items?.length])
+  if (!items?.length) return null
+  const txt = items[i % items.length]
+  const I = iconoServicio(txt)
+  return (
+    <div className="rotador" aria-live="off">
+      <span className="rot-ico" key={'i' + i}><I /></span>
+      <span className="rot-txt" key={'t' + i}>{txt}</span>
+      <span className="rot-barra" key={'b' + i} />
+    </div>
   )
 }
 
@@ -89,7 +129,8 @@ export function PortadaHero({ portada, branding, empresa }) {
   const [logoOk, setLogoOk] = useState(true)
   return (
     <section className="ingreso-hero">
-      <Lineas />
+      <div className="hero-brillo" aria-hidden="true" />
+      <Circuito />
       <header className="ingreso-top">
         {branding.logo === LOGO_SIELER ? <LogoCompleto branding={branding} />
           : branding.logo && logoOk ? <img src={branding.logo} alt={branding.nombre} onError={() => setLogoOk(false)} /> : <span className="sin-logo">{branding.nombre}</span>}
@@ -98,8 +139,9 @@ export function PortadaHero({ portada, branding, empresa }) {
         <div className="tri" aria-hidden="true" />
         {portada.antetitulo && <div className="ingreso-ante">{portada.antetitulo}</div>}
         {portada.titulo && <h1>{portada.titulo}</h1>}
+        {portada.mostrarServicios && <Rotador items={portada.servicios} />}
         {portada.texto && <p style={{ whiteSpace: 'pre-line' }}>{portada.texto}</p>}
-        {portada.mostrarServicios && portada.servicios?.length > 0 && <ul className="ingreso-servicios">{portada.servicios.map((x) => <li key={x}>{x}</li>)}</ul>}
+        {portada.mostrarServicios && portada.servicios?.length > 0 && <ul className="ingreso-servicios">{portada.servicios.map((x, k) => { const I = iconoServicio(x); return <li key={x} style={{ animationDelay: `${0.9 + k * 0.12}s` }}><I aria-hidden="true" />{x}</li> })}</ul>}
       </div>
       {portada.mostrarContacto && empresa && (
         <footer className="ingreso-pie">

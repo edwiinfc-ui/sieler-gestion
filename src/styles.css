@@ -571,7 +571,7 @@ p a, li a, td a, .small a, .muted a, .timeline a, .banner a, .hint a { text-deco
 .ingreso-cuerpo p { font-size: 16px; line-height: 1.6; color: #d9dee4; max-width: 46ch; margin: 18px 0 0; }
 .ingreso-servicios { list-style: none; padding: 0; margin: 26px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; max-width: 520px; }
 .ingreso-servicios li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: #fff; }
-.ingreso-servicios li::before { content: ''; width: 9px; height: 9px; background: #009cde; flex-shrink: 0; }
+.ingreso-servicios li svg { width: 17px; height: 17px; color: #5fd0ff; flex-shrink: 0; }
 .ingreso-pie { position: relative; z-index: 1; padding: 18px 56px 24px; font-size: 13px; color: #c3cad2; display: flex; gap: 6px 18px; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,.12); }
 .ingreso-pie a { color: #8fd3f5; }
 .ingreso-panel { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 32px 24px; gap: 16px; }
@@ -607,3 +607,69 @@ p a, li a, td a, .small a, .muted a, .timeline a, .banner a, .hint a { text-deco
 .logo-completo small { font-family: 'Libre Franklin', sans-serif; font-weight: 700; font-size: 9.5px; letter-spacing: 1.4px; margin-top: 3px; }
 .ingreso-top { min-height: 128px; }
 @media (max-width: 960px) { .ingreso-top { min-height: 104px; } .logo-completo img { width: 44px !important; height: 44px !important; } .logo-completo b { font-size: 24px; } .logo-completo small { font-size: 8px; } }
+
+/* =====================================================================
+   Ingreso animado (tecnológico): circuito con pulsos, brillo, entradas
+   ===================================================================== */
+.ingreso-hero { background-color: #0a0d11; background-image: radial-gradient(rgba(120, 190, 235, .09) 1px, transparent 1.2px); background-size: 24px 24px; }
+.hero-brillo { position: absolute; inset: -20%; pointer-events: none; background: radial-gradient(38% 32% at 30% 55%, rgba(0, 156, 222, .22), transparent 70%), radial-gradient(30% 26% at 78% 25%, rgba(46, 163, 242, .14), transparent 70%); animation: brillo-mueve 14s ease-in-out infinite alternate; }
+@keyframes brillo-mueve { from { transform: translate(-3%, 2%) scale(1); } to { transform: translate(4%, -3%) scale(1.08); } }
+.lineas .pulso { stroke-dasharray: 70 930; stroke-dashoffset: 1000; animation: pulso 4s linear infinite; opacity: 0; }
+@keyframes pulso { 0% { stroke-dashoffset: 1000; opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.lineas .dibujo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dibujar 2.4s cubic-bezier(.6, 0, .2, 1) .2s forwards; }
+.lineas .dibujo.d2 { animation-delay: .6s; } .lineas .dibujo.d3 { animation-delay: 1s; stroke-dasharray: none; stroke-dashoffset: 0; animation: aparecer 1.2s ease 1s both; }
+@keyframes dibujar { to { stroke-dashoffset: 0; } }
+@keyframes aparecer { from { opacity: 0; } }
+.lineas .nodo-halo { transform-box: fill-box; transform-origin: center; animation: latido 2.8s ease-out infinite; }
+@keyframes latido { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+/* Entrada de los textos */
+.ingreso-cuerpo > * { animation: subir .8s cubic-bezier(.2, .7, .2, 1) both; }
+.ingreso-cuerpo > :nth-child(1) { animation-delay: .1s; } .ingreso-cuerpo > :nth-child(2) { animation-delay: .2s; } .ingreso-cuerpo > :nth-child(3) { animation-delay: .35s; }
+.ingreso-cuerpo > :nth-child(4) { animation-delay: .5s; } .ingreso-cuerpo > :nth-child(5) { animation-delay: .65s; } .ingreso-cuerpo > :nth-child(6) { animation-delay: .8s; }
+@keyframes subir { from { opacity: 0; transform: translateY(18px); } }
+.ingreso-ante { animation-name: espaciar !important; }
+@keyframes espaciar { from { opacity: 0; letter-spacing: 14px; } }
+.ingreso-cuerpo h1 { background: linear-gradient(90deg, #fff 0%, #fff 40%, #8fdcff 50%, #fff 60%, #fff 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: subir .8s cubic-bezier(.2, .7, .2, 1) .2s both, destello 6s ease-in-out 1.5s infinite; }
+@keyframes destello { 0%, 70% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+.ingreso-cuerpo .tri { animation: subir .6s ease both, parpadeo 3s ease-in-out 1s infinite !important; }
+@keyframes parpadeo { 50% { opacity: .35; } }
+.ingreso-servicios li { animation: subir .6s ease both; padding: 8px 10px; border: 1px solid rgba(95, 208, 255, .18); background: rgba(10, 30, 45, .45); border-radius: 6px; backdrop-filter: blur(2px); transition: border-color .2s, background .2s; }
+.ingreso-servicios li:hover { border-color: rgba(95, 208, 255, .6); background: rgba(0, 156, 222, .15); }
+/* Servicio que rota */
+.rotador { display: flex; align-items: center; gap: 10px; margin-top: 18px; height: 34px; position: relative; overflow: hidden; color: #5fd0ff; font-family: 'Libre Franklin', sans-serif; font-weight: 700; font-size: 19px; }
+.rot-ico { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(95, 208, 255, .5); border-radius: 50%; animation: rot-ico .5s ease both; box-shadow: 0 0 18px rgba(0, 156, 222, .45); }
+.rot-ico svg { width: 18px; height: 18px; }
+.rot-txt { animation: rot-txt .5s cubic-bezier(.2, .7, .2, 1) both; white-space: nowrap; }
+.rot-barra { position: absolute; left: 44px; bottom: 0; height: 2px; background: linear-gradient(90deg, #009cde, transparent); animation: rot-barra 2.6s linear both; }
+@keyframes rot-ico { from { transform: rotate(-90deg) scale(.4); opacity: 0; } }
+@keyframes rot-txt { from { transform: translateY(100%); opacity: 0; } }
+@keyframes rot-barra { from { width: 0; } to { width: 60%; } }
+/* Panel del formulario */
+.ingreso-panel > * { animation: entrar-der .7s cubic-bezier(.2, .7, .2, 1) both; }
+.ingreso-panel > :nth-child(2) { animation-delay: .15s; } .ingreso-panel > :nth-child(3) { animation-delay: .3s; }
+@keyframes entrar-der { from { opacity: 0; transform: translateX(24px); } }
+.ingreso-caja .btn.primary { position: relative; overflow: hidden; }
+.ingreso-caja .btn.primary::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent); animation: brillo-boton 3.5s ease-in-out 2s infinite; }
+@keyframes brillo-boton { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+.logo-completo img { animation: girar-entrada 1s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes girar-entrada { from { transform: rotate(-180deg) scale(.3); opacity: 0; } }
+@media (max-width: 960px) { .rotador { font-size: 16px; margin-top: 10px; } .ingreso-cuerpo { min-height: 250px; } }
+/* Accesibilidad: sin movimiento si la persona lo pidió en su dispositivo */
+@media (prefers-reduced-motion: reduce) {
+  .ingreso *, .ingreso *::before, .ingreso *::after { animation: none !important; transition: none !important; }
+  .lineas .pulso, .lineas .nodo-halo, .rot-barra { display: none; }
+  .lineas .dibujo { stroke-dashoffset: 0; }
+  .ingreso-cuerpo h1 { color: #fff; background: none; }
+}
+[data-contraste='alto'] .ingreso-cuerpo h1 { color: #fff; background: none; }
+/* Tarjeta del formulario con borde de luz que gira */
+@property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.ingreso-panel { background-image: radial-gradient(color-mix(in srgb, var(--text-3) 22%, transparent) 1px, transparent 1.2px); background-size: 22px 22px; }
+.ingreso-caja { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 26px 24px; box-shadow: 0 24px 60px rgba(0, 50, 90, .13); }
+.ingreso-caja::before { content: ''; position: absolute; inset: -2px; border-radius: 14px; padding: 2px; pointer-events: none;
+  background: conic-gradient(from var(--ang), transparent 0deg, transparent 250deg, #009cde 300deg, #5fd0ff 330deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: girar-borde 5s linear infinite; }
+@keyframes girar-borde { to { --ang: 360deg; } }
+.ingreso-avisos .aviso { background: var(--surface); }
+@media (max-width: 960px) { .ingreso-caja { padding: 20px 16px; } }
+@media (prefers-reduced-motion: reduce) { .ingreso-caja::before { display: none; } }
