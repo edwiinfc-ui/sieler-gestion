@@ -78,6 +78,7 @@ export function Ayuda() {
         <Card pad>
           <h3 style={{ marginBottom: 8 }}>Uso diario</h3>
           <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>
+            <li><b>Fichar:</b> cada persona entra a <i>Fichar</i> (o desde el panel principal) y toca <i>Fichar entrada</i>, <i>Empezar pausa</i>, <i>Volver de la pausa</i> y <i>Fichar salida</i>. Se guarda la hora del servidor (no se puede adelantar cambiando el reloj del celular) y la ubicación. Quien tiene el permiso de asistencia ve en <i>Asistencia del equipo</i> quién está trabajando, las jornadas, las horas extra, y puede corregir marcas con motivo (queda en la auditoría).</li>
             <li><b>Servicios:</b> el gestor crea el servicio y asigna un técnico. El técnico lo ve en su celular, toca <i>Iniciar</i>, carga fotos, materiales usados, describe el trabajo y le pasa el celular al cliente para que firme. Después <i>Finaliza</i> y puede descargar la constancia en PDF.</li>
             <li><b>Materiales:</b> el stock se calcula solo a partir de las entradas, salidas, devoluciones y ajustes. Las reservas apartan material sin descontarlo.</li>
             <li><b>Solicitudes:</b> el técnico pide materiales; el gestor o el responsable de inventario aprueba y entrega (se registra la salida).</li>

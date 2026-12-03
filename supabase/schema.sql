@@ -91,3 +91,19 @@ do $$ begin
   begin alter publication supabase_realtime add table public.registros; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.perfiles; exception when duplicate_object then null; end;
 end $$;
+
+-- 8) Fichaje: hora del servidor en cada marca (no depende del reloj del celular)
+create or replace function public.fichaje_hora_servidor() returns trigger language plpgsql as $$
+begin
+  if new.coleccion = 'fichajes' then
+    if tg_op = 'INSERT' then
+      new.data = new.data || jsonb_build_object('horaServidor', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+    elsif old.data ? 'horaServidor' then
+      -- la hora del servidor no se puede cambiar después
+      new.data = new.data || jsonb_build_object('horaServidor', old.data->'horaServidor');
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists registros_fichaje_hora on public.registros;
+create trigger registros_fichaje_hora before insert or update on public.registros for each row execute function public.fichaje_hora_servidor();

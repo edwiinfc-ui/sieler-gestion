@@ -4,6 +4,7 @@ import { conStock, nombre, puede } from '../domain'
 import { compilar, evaluar } from './formula'
 import { aplicarFiltros } from './consulta'
 import { hoy } from '../utils'
+import { jornadas } from '../fichaje'
 
 const COMERCIAL = 'datos.comerciales'
 const nom = (lista, id, campo = 'nombre') => (id ? lista.find((x) => x.id === id)?.[campo] ?? '' : '')
@@ -113,6 +114,14 @@ export const BASES = {
     nombre: 'Contratos y documentos', desc: 'Un registro por documento.', perm: COMERCIAL,
     campos: [F('Código', 'texto', (x) => x.codigo), F('Título', 'texto', (x) => x.titulo), F('Tipo', 'texto', (x) => x.subTipo || x.tipo), F('Estado', 'texto', (x) => x.estado), F('Cliente', 'texto', (x, d) => nom(d.clientes, x.clienteId)), F('Monto', 'moneda', (x) => Number(x.monto || 0)), F('Vigencia hasta', 'fecha', (x) => x.vigenciaHasta), F('Firmas', 'numero', (x) => (x.partes || []).filter((p) => p.firma).length)],
     filas: (d) => d.documentos,
+  },
+  jornadas: {
+    nombre: 'Asistencia (jornadas)', desc: 'Un registro por persona y día fichado.', perm: 'asistencia',
+    campos: [F('Persona', 'texto', (j, d) => nom(d.usuarios, j.usuarioId)), F('Rol', 'texto', (j, d) => nom(d.usuarios, j.usuarioId, 'rol')), F('Fecha', 'fecha', (j) => j.fecha),
+      F('Horas trabajadas', 'numero', (j) => Math.round((j.trabajado / 60) * 100) / 100), F('Horas de pausa', 'numero', (j) => Math.round((j.pausa / 60) * 100) / 100),
+      F('Horas extra', 'numero', (j) => Math.round((j.extra / 60) * 100) / 100), F('Horas faltantes', 'numero', (j) => Math.round((j.faltante / 60) * 100) / 100),
+      F('Con problemas', 'booleano', (j) => j.incidencias.length > 0), F('Corregida', 'booleano', (j) => j.corregida), F('Problema', 'texto', (j) => j.incidencias.join(', '))],
+    filas: (d) => jornadas(d),
   },
   usuarios: {
     nombre: 'Usuarios', desc: 'Equipo de trabajo.',

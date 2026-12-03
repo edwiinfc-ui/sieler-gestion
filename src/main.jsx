@@ -33,6 +33,8 @@ const fu = () => import('./pages/bi/Fuentes')
 const Dashboards = L(bi, 'Dashboards'), DashboardRuta = L(bi, 'DashboardRuta'), PanelesPrincipales = L(bi, 'PanelesPrincipales'), Fuentes = L(fu, 'Fuentes'), FuenteEditor = L(fu, 'FuenteEditor')
 const Usuarios = L(ad, 'Usuarios'), Ayuda = L(ad, 'Ayuda')
 const Configuracion = lazy(() => import('./pages/Configuracion'))
+const fi = () => import('./pages/Fichaje')
+const Fichar = L(fi, 'Fichar'), Asistencia = L(fi, 'Asistencia')
 const cq = () => import('./pages/Cotizaciones')
 const Cotizaciones = L(cq, 'Cotizaciones'), CotizacionForm = L(cq, 'CotizacionForm'), CotizacionDetalle = L(cq, 'CotizacionDetalle')
 
@@ -53,6 +55,8 @@ function Rutas() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Panel />} />
+          <Route path="fichaje" element={<Fichar />} />
+          <Route path="asistencia" element={<Asistencia />} />
           <Route path="dashboards" element={<Dashboards />} />
           <Route path="dashboards/fuentes" element={<Fuentes />} />
           <Route path="dashboards/fuentes/:id" element={<FuenteEditor />} />

@@ -490,3 +490,23 @@ table.permisos tr.grupo td { background: var(--surface-2); font-weight: 600; fon
 .login-lado .franja { bottom: auto; top: 150px; }
 .banner .corto { display: none; }
 @media (max-width: 860px) { .banner .largo { display: none; } .banner .corto { display: inline; } }
+
+/* ---------- Fichaje ---------- */
+.btn.lg { height: 52px; padding: 0 22px; font-size: 16px; font-weight: 600; }
+.fichaje-reloj .reloj { font-size: 52px; font-weight: 600; letter-spacing: -0.5px; line-height: 1; color: var(--text); }
+.fichaje-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; width: 100%; max-width: 520px; }
+.fichaje-cifras b { white-space: nowrap; }
+.fichaje-cifras > div { border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.fichaje-cifras small { color: var(--text-2); font-size: 12px; }
+.fichaje-cifras b { font-size: 17px; }
+.fichar-acciones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.fichaje-obs { width: 100%; max-width: 420px; text-align: left; }
+.aviso-fichaje { display: flex; gap: 8px; align-items: center; background: var(--warning-soft); color: var(--warning); padding: 8px 12px; border-radius: var(--r-sm); font-size: 14px; }
+.fichaje-rapido .fr-icono { width: 28px; height: 28px; color: var(--text-2); flex-shrink: 0; }
+@media (max-width: 860px) {
+  .fichaje-reloj .reloj { font-size: 44px; }
+  .fichar-acciones { width: 100%; }
+  .fichar-acciones .btn { flex: 1; }
+  .fichaje-rapido .card-pad { flex-direction: column; align-items: stretch; }
+  .fichaje-rapido .fr-icono { display: none; }
+}

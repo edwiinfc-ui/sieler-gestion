@@ -6,7 +6,7 @@ import { uid, ahoraISO, hoy, blobToDataURL } from './utils'
 export const COLECCIONES = [
   'materiales', 'movimientos', 'reservas', 'proyectos', 'servicios', 'solicitudes',
   'herramientas', 'prestamos', 'clientes', 'proveedores', 'comprobantes', 'documentos', 'cotizaciones',
-  'dashboards', 'fuentes_datos', 'auditoria', 'config', 'notificaciones_leidas',
+  'fichajes', 'dashboards', 'fuentes_datos', 'auditoria', 'config', 'notificaciones_leidas',
 ]
 const LOCAL_KEY = 'sieler.datos.v2'
 const LOCAL_USER = 'sieler.usuarioLocal'

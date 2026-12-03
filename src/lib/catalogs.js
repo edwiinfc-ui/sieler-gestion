@@ -72,6 +72,9 @@ export const PERMISOS = [
     ['proveedores', 'Ver y editar proveedores'],
     ['datos.comerciales', 'Ver montos y costos', 'Costos de materiales, presupuestos y facturado en proyectos y dashboards.'],
   ] },
+  { grupo: 'Personal', items: [
+    ['asistencia', 'Ver y corregir la asistencia del equipo', 'Jornadas, horas trabajadas, horas extra y corrección de fichajes. Fichar la propia entrada y salida lo puede hacer cualquier usuario.'],
+  ] },
   { grupo: 'Seguimiento', items: [
     ['dashboards', 'Crear dashboards'],
     ['auditoria', 'Ver la auditoría'],
@@ -84,7 +87,7 @@ export const PERMISOS = [
 ]
 export const TODOS_PERMISOS = PERMISOS.flatMap((g) => g.items.map((i) => i[0]))
 const PERMISOS_DEFAULT = {
-  Gestor: ['operacion.todos', 'proyectos', 'servicios', 'servicios.ejecutar', 'solicitar', 'solicitudes.aprobar', 'patrimonio', 'materiales', 'inventario.movimientos', 'reservas', 'clientes', 'cotizaciones', 'facturacion', 'contratos', 'proveedores', 'datos.comerciales', 'dashboards', 'auditoria', 'informes'],
+  Gestor: ['operacion.todos', 'proyectos', 'servicios', 'servicios.ejecutar', 'solicitar', 'solicitudes.aprobar', 'patrimonio', 'materiales', 'inventario.movimientos', 'reservas', 'clientes', 'cotizaciones', 'facturacion', 'contratos', 'proveedores', 'datos.comerciales', 'dashboards', 'auditoria', 'informes', 'asistencia'],
   'Responsable de inventario': ['operacion.todos', 'solicitar', 'solicitudes.aprobar', 'patrimonio', 'materiales', 'inventario.movimientos', 'salidas.propias', 'reservas', 'inventario.fisico', 'proveedores', 'dashboards'],
   Técnico: ['servicios.ejecutar', 'solicitar', 'salidas.propias', 'dashboards'],
 }
@@ -96,6 +99,10 @@ export const REGLAS_DEFAULT = {
   fotosMinimas: 0,
   permitirSalidaSinStock: false,
   documentosVencenSolos: true,
+  // Fichaje
+  jornadaHoras: 8, // horas por jornada para calcular extras y faltantes; 0 = no calcular
+  fichajeUbicacionObligatoria: false,
+  fichajeFotoObligatoria: false,
 }
 export const NOTIF_DEFAULT = {
   stockBajo: true, umbralAtencion: 50, // % por encima del mínimo para "Atención"

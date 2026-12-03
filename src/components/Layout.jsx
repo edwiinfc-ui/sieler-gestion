@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, BarChart3, Package, PackagePlus, PackageMinus, Bookmark, ClipboardCheck, AlertTriangle,
   FolderKanban, Wrench, ShoppingCart, Inbox, Hammer, Users, Receipt, FileSignature, Truck, Bell, BellRing,
-  History, FileBarChart, UserCog, Settings, HelpCircle, Menu, Search, Sun, Moon, Monitor, LogOut, Home, Calculator, Lock,
+  History, FileBarChart, UserCog, Settings, HelpCircle, Menu, Search, Sun, Moon, Monitor, LogOut, Home, Calculator, Lock, Clock, CalendarClock,
 } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { useTheme } from '../lib/theme'
@@ -13,6 +13,7 @@ import { matches } from '../lib/utils'
 export const NAV = [
   { titulo: 'Principal', items: [
     { to: '/', label: 'Panel principal', icon: LayoutDashboard, end: true },
+    { to: '/fichaje', label: 'Fichar', icon: Clock },
     { to: '/dashboards', label: 'Dashboards', icon: BarChart3 },
   ] },
   { titulo: 'Inventario', items: [
@@ -46,6 +47,9 @@ export const NAV = [
     { to: '/notificaciones', label: 'Notificaciones', icon: Bell, badge: 'notif' },
     { to: '/auditoria', label: 'Auditoría', icon: History, perm: ['auditoria'] },
     { to: '/informes', label: 'Informes', icon: FileBarChart, perm: ['informes'] },
+  ] },
+  { titulo: 'Personal', items: [
+    { to: '/asistencia', label: 'Asistencia del equipo', icon: CalendarClock, perm: ['asistencia'] },
   ] },
   { titulo: 'Administración', items: [
     { to: '/usuarios', label: 'Usuarios', icon: UserCog, perm: ['usuarios'] },
@@ -155,9 +159,9 @@ export default function Layout() {
 
       <nav className="bottom-nav no-print">
         <NavLink to="/" end><Home />Inicio</NavLink>
+        <NavLink to="/fichaje"><Clock />Fichar</NavLink>
         <NavLink to="/servicios"><Wrench />Servicios</NavLink>
         {esTecnico && puede(usuario, 'solicitar') ? <NavLink to="/solicitar-materiales"><ShoppingCart />Pedir</NavLink> : <NavLink to="/inventario/materiales"><Package />Inventario</NavLink>}
-        <NavLink to="/proyectos"><FolderKanban />Proyectos</NavLink>
         <a href="#" onClick={(e) => { e.preventDefault(); setDrawer(true) }}><Menu />Más</a>
       </nav>
     </div>

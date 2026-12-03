@@ -1,5 +1,6 @@
 import { hoy } from './utils'
 import { PERMISOS_ROL, NOTIF } from './catalogs'
+import { jornadas } from './fichaje'
 
 // ---------- Permisos (configurables en Configuración → Permisos) ----------
 export function puede(usuario, permiso) {
@@ -66,6 +67,13 @@ export function calcularAlertas(data, usuario) {
   }
   if (NOTIF.serviciosSinAsignar && puede(usuario, 'servicios')) for (const s of data.servicios.filter((s) => !s.tecnicoId && !['Finalizado', 'Cancelado'].includes(s.estado))) {
     out.push({ id: 'sa-' + s.id, tipo: 'Servicio sin técnico', nivel: 'info', texto: `${s.codigo} · ${s.tipo} (${s.fecha?.split('-').reverse().join('/') || ''})`, ruta: `/servicios/${s.id}` })
+  }
+  if (puede(usuario, 'asistencia')) {
+    const desde = new Date(); desde.setDate(desde.getDate() - 7)
+    for (const j of jornadas(data, { desde: desde.toISOString().slice(0, 10) }).filter((j) => !j.abierta && j.incidencias.includes('Sin salida'))) {
+      const u = data.usuarios.find((x) => x.id === j.usuarioId)
+      out.push({ id: 'fi-' + j.id, tipo: 'Fichaje sin salida', nivel: 'warning', texto: `${u?.nombre || '—'} no fichó la salida del ${j.fecha.split('-').reverse().join('/')}`, ruta: '/asistencia' })
+    }
   }
   return out
 }

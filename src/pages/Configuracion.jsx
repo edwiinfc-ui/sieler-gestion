@@ -357,6 +357,10 @@ function Reglas() {
         <Field label="Fotos mínimas para finalizar"><Input type="number" min="0" value={r.fotosMinimas} onChange={(e) => setR({ ...r, fotosMinimas: Number(e.target.value) })} style={{ maxWidth: 120 }} /></Field>
         <div className="nav-title" style={{ padding: '8px 0 0' }}>Contratos</div>
         {sw('documentosVencenSolos', 'Marcar como vencidos los documentos sin firmar después de su vigencia')}
+        <div className="nav-title" style={{ padding: '8px 0 0' }}>Fichaje</div>
+        <Field label="Horas por jornada" hint="Para calcular horas extra y faltantes. 0 = no calcular."><Input type="number" min="0" step="0.5" value={r.jornadaHoras} onChange={(e) => setR({ ...r, jornadaHoras: Number(e.target.value) })} style={{ maxWidth: 120 }} /></Field>
+        {sw('fichajeUbicacionObligatoria', 'La ubicación es obligatoria para fichar', 'Sin esto, se guarda la ubicación solo si la persona la permite.')}
+        {sw('fichajeFotoObligatoria', 'Pedir una foto al fichar', 'La persona se saca una foto con el celular en cada marca.')}
       </div>
       <Pie onGuardar={() => { guardarConfig('reglas', r, 'Cambio de reglas de aprobación'); toast('Reglas guardadas.') }} />
     </Card>

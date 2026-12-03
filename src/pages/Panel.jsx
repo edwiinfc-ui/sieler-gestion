@@ -7,6 +7,7 @@ import { CATEGORIAS, ESTADOS_PROYECTO, ESTADOS_SERVICIO } from '../lib/catalogs'
 import { fmtMoney, fmtDate, hoy } from '../lib/utils'
 import { Badge, Bars, Btn, Card, CardHead, DataTable, Donut, Field, Input, Kpi, PageHead, Select } from '../components/ui'
 
+const FichajeRapido = lazy(() => import('./Fichaje').then((m) => ({ default: m.FichajeRapido })))
 const DashboardVista = lazy(() => import('./bi/Dashboards').then((m) => ({ default: m.DashboardVista })))
 
 function asignado(data, usuario) {
@@ -27,6 +28,7 @@ export default function Panel() {
         <Btn icon={LayoutDashboard} onClick={() => setEstandar(true)}>Panel estándar</Btn>
         {(d.usuarioId === usuario.id || usuario.rol === 'Administrador' || (d.editores || []).includes(usuario.id)) && <Btn icon={Pencil} to={`/dashboards/${d.id}`}>Abrir / editar</Btn>}
       </PageHead>
+      <Suspense fallback={null}><FichajeRapido /></Suspense>
       <Suspense fallback={<div className="muted">Cargando panel…</div>}><DashboardVista id={d.id} embebido /></Suspense>
     </div>
   )
@@ -70,6 +72,8 @@ function PanelEstandar({ volver }) {
           <Btn variant="primary" icon={Plus} to="/servicios/nuevo">Servicio</Btn>
         </>}
       </PageHead>
+
+      <Suspense fallback={null}><FichajeRapido /></Suspense>
 
       {misServicios.length > 0 && (
         <Card>
