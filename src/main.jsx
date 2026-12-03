@@ -13,6 +13,7 @@ import { AppProvider, useApp } from './lib/store'
 import { ThemeProvider } from './lib/theme'
 import { ToastProvider } from './components/ui'
 import Layout from './components/Layout'
+import Intro from './components/Intro'
 import { LoginNube, LoginLocal, Pendiente, Cargando, NuevaClave } from './pages/Login'
 import Panel from './pages/Panel'
 
@@ -142,7 +143,7 @@ createRoot(document.getElementById('root')).render(
     <ThemeProvider>
       <AppProvider>
         <ToastProvider>
-          <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ErrorPantalla><Gate /></ErrorPantalla></HashRouter>
+          <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ErrorPantalla><Intro><Gate /></Intro></ErrorPantalla></HashRouter>
         </ToastProvider>
       </AppProvider>
     </ThemeProvider>

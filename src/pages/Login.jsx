@@ -6,6 +6,7 @@ import { BRANDING_DEFAULT, LOGO_SIELER, PORTADA_DEFAULT, TIPOS_AVISO, avisosVige
 import { hoy } from '../lib/utils'
 import { Btn, Field, Input } from '../components/ui'
 import { iniciales } from '../components/Layout'
+import { PantallaMarca } from '../components/Intro'
 import { Moon, Sun, Contrast, ALargeSmall, Info, AlertTriangle, AlertOctagon, CheckCircle2, MapPin, Phone, Mail, Zap, Snowflake, ShieldCheck, SunMedium, Wrench } from 'lucide-react'
 
 export const ICONO_AVISO = { info: Info, importante: AlertTriangle, urgente: AlertOctagon, ok: CheckCircle2 }
@@ -275,5 +276,6 @@ export function LoginLocal() {
 }
 
 export function Cargando({ texto = 'Cargando datos…' }) {
-  return <div className="login"><div className="muted">{texto}</div></div>
+  const { branding } = useApp()
+  return <PantallaMarca nombre={branding?.nombre} subtitulo={branding?.subtitulo} texto={texto} cargando />
 }
