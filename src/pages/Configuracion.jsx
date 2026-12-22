@@ -4,7 +4,7 @@ import { Plus, Trash2, ArrowUp, ArrowDown, Download, Upload, Sun, Moon, Monitor,
 import { useApp, COLECCIONES } from '../lib/store'
 import { useTheme } from '../lib/theme'
 import {
-  CONDICIONES_IVA, PERMISOS, TODOS_PERMISOS, REGLAS_DEFAULT, NOTIF_DEFAULT, BRANDING_DEFAULT,
+  CONDICIONES_IVA, PERMISOS, TODOS_PERMISOS, REGLAS_DEFAULT, NOTIF_DEFAULT, BRANDING_DEFAULT, PERIODOS_TOLERANCIA,
   PORTADA_DEFAULT, TIPOS_AVISO, CATEGORIAS, UNIDADES, TIPOS_SERVICIO, CONDICIONES_VENTA, ESTADOS, ROLES_INFO, PERMISOS_ROL, REGLAS, NOTIF, ALICUOTAS,
 } from '../lib/catalogs'
 import { hoy, fmtDate, compressImage, blobToDataURL, uid, cuitValido } from '../lib/utils'
@@ -457,11 +457,16 @@ function Reglas() {
         <Field label="Horas por jornada" hint="Para calcular horas extra y faltantes. 0 = no calcular."><Input type="number" min="0" step="0.5" value={r.jornadaHoras} onChange={(e) => setR({ ...r, jornadaHoras: Number(e.target.value) })} style={{ maxWidth: 120 }} /></Field>
         {sw('fichajeUbicacionObligatoria', 'La ubicación es obligatoria para fichar', 'Sin esto, se guarda la ubicación solo si la persona la permite.')}
         {sw('fichajeFotoObligatoria', 'Pedir una foto al fichar', 'La persona se saca una foto con el celular en cada marca.')}
+        <div className="row" style={{ gap: 14 }}>
+          <Field label="Tolerancia de llegada tarde (minutos)" hint="Minutos acumulados en el período sin generar aviso. 0 = sin tolerancia."><Input type="number" min="0" value={r.toleranciaLlegada} onChange={(e) => setR({ ...r, toleranciaLlegada: Number(e.target.value) })} style={{ maxWidth: 160 }} /></Field>
+          <Field label="Período de acumulación"><Select value={r.toleranciaPeriodo} onChange={(e) => setR({ ...r, toleranciaPeriodo: e.target.value })} options={PERIODOS_TOLERANCIA} style={{ maxWidth: 160 }} /></Field>
+        </div>
       </div>
       <Pie onGuardar={() => {
         if (Number(r.autoAprobarHasta) < 0) return toast('El monto de aprobación automática no puede ser negativo.', 'error')
         if (!(Number(r.fotosMinimas) >= 0) || !Number.isInteger(Number(r.fotosMinimas))) return toast('Las fotos mínimas tienen que ser un número entero desde 0.', 'error')
         if (!(Number(r.jornadaHoras) >= 0 && Number(r.jornadaHoras) <= 24)) return toast('Las horas por jornada van de 0 a 24.', 'error')
+        if (Number(r.toleranciaLlegada) < 0) return toast('La tolerancia de llegada no puede ser negativa.', 'error')
         guardarConfig('reglas', r, 'Cambio de reglas de aprobación'); toast('Reglas guardadas.')
       }} />
     </Card>
@@ -586,7 +591,7 @@ function Respaldo() {
       </div>
       <div className="card-pad muted small" style={{ paddingTop: 0 }}>Modo de datos: <b>{modo === 'nube' ? 'nube (Supabase)' : 'local (este navegador)'}</b> · versión 2.1 · {fmtDate(hoy())}</div>
       {importando && <Modal title="Importar respaldo" onClose={() => setImportando(null)} footer={<><Btn onClick={() => setImportando(null)}>Cancelar</Btn><Btn variant="primary" onClick={async () => { try { await importarLocal(importando); toast('Respaldo importado.') } catch (e) { toast('Error: ' + e.message, 'error') } setImportando(null) }}>Importar</Btn></>}>
-        <p style={{ marginTop: 0 }}>{modo === 'nube' ? 'Se suben a la nube todos los registros del archivo (los que tengan el mismo id se reemplazan).' : 'Se reemplazan TODOS los datos de este navegador por los del archivo.'}</p>
+        <p style={{ marginTop: 0 }}>{modo === 'nube' ? 'Se suben a la nube todos los registros del archivo (los que tengan el mismo id se reemplazan).' : 'Se reemplazan TODO los datos de este navegador por los del archivo.'}</p>
         <div className="small muted">{COLECCIONES.filter((c) => importando[c]?.length).map((c) => `${c}: ${importando[c].length}`).join(' · ')}</div>
       </Modal>}
     </Card>
