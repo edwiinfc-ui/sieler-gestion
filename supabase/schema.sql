@@ -113,3 +113,48 @@ create trigger registros_fichaje_hora before insert or update on public.registro
 drop policy if exists registros_portada on public.registros;
 create policy registros_portada on public.registros for select to anon, authenticated
   using (coleccion = 'config' and id in ('portada', 'branding'));
+
+-- 10) Recibos de sueldo: datos del sueldo mensual y horario habitual, en el perfil.
+alter table public.perfiles add column if not exists salario_mensual numeric;
+alter table public.perfiles add column if not exists horario_entrada text not null default '';
+
+-- 11) Recibos de sueldo: seguridad reforzada. Un recibo es información sensible (el sueldo de
+--     una persona), así que además del permiso de la app ('recibos', que oculta los botones),
+--     lo protegemos también acá por si alguien intentara leer o escribir directo contra la base:
+--     - Ver: solo el propio empleado (su `usuarioId`) o un administrador.
+--     - Emitir (insertar): solo un administrador.
+--     - Editar: un administrador puede todo; el propio empleado solo puede firmar el suyo — el
+--       trigger de abajo descarta cualquier otro cambio (montos, período, código, etc.) aunque
+--       alguien edite el pedido de guardado a mano.
+drop policy if exists registros_ver on public.registros;
+create policy registros_ver on public.registros for select to authenticated using (
+  public.es_activo() and (coleccion <> 'recibos' or public.es_admin() or (data->>'usuarioId') = auth.uid()::text)
+);
+
+drop policy if exists registros_crear on public.registros;
+create policy registros_crear on public.registros for insert to authenticated with check (
+  public.es_activo() and (coleccion <> 'recibos' or public.es_admin())
+);
+
+drop policy if exists registros_editar on public.registros;
+create policy registros_editar on public.registros for update to authenticated
+  using (public.es_activo() and coleccion <> 'auditoria' and (coleccion <> 'recibos' or public.es_admin() or (data->>'usuarioId') = auth.uid()::text))
+  with check (public.es_activo() and coleccion <> 'auditoria' and (coleccion <> 'recibos' or public.es_admin() or (data->>'usuarioId') = auth.uid()::text));
+
+create or replace function public.proteger_recibo() returns trigger language plpgsql as $$
+begin
+  if new.coleccion = 'recibos' and not public.es_admin() then
+    if (old.data->>'usuarioId') is distinct from auth.uid()::text then
+      raise exception 'No autorizado para modificar este recibo';
+    end if;
+    -- Solo se dejan pasar los campos de la firma; todo lo demás vuelve a su valor anterior.
+    new.data = old.data || jsonb_build_object(
+      'partes', new.data->'partes',
+      'estado', case when new.data->>'estado' = 'Firmado' then 'Firmado' else old.data->>'estado' end,
+      'fechaFirmado', new.data->'fechaFirmado'
+    );
+  end if;
+  return new;
+end $$;
+drop trigger if exists registros_proteger_recibo on public.registros;
+create trigger registros_proteger_recibo before update on public.registros for each row execute function public.proteger_recibo();

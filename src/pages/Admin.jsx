@@ -47,7 +47,9 @@ export function UsuariosTabla() {
 function UsuarioModal({ u, onClose }) {
   const { guardarUsuario, usuario, modo, data } = useApp()
   const toast = useToast()
-  const f = useForm(u ? { ...u, rol: ROLES.includes(u.rol) ? u.rol : 'Técnico' } : { nombre: '', email: '', rol: 'Técnico', telefono: '', fechaIngreso: hoy(), activo: true })
+  const f = useForm(u
+    ? { ...u, rol: ROLES.includes(u.rol) ? u.rol : 'Técnico', salarioMensual: u.salarioMensual ?? '', horarioEntrada: u.horarioEntrada || '' }
+    : { nombre: '', email: '', rol: 'Técnico', telefono: '', fechaIngreso: hoy(), activo: true, salarioMensual: '', horarioEntrada: '' })
   const yo = u?.id === usuario.id
   const guardar = async () => {
     if (!f.validar({ nombre: 'El nombre es obligatorio.', rol: 'Seleccione un rol.' })) return
@@ -66,6 +68,8 @@ function UsuarioModal({ u, onClose }) {
         <Field label="Rol" req hint={ROLES_DESC[f.v.rol]} className="span2"><Select value={f.v.rol} onChange={f.set('rol')} options={ROLES} /></Field>
         <Field label="Fecha de ingreso"><Input type="date" value={f.v.fechaIngreso || ''} onChange={f.set('fechaIngreso')} /></Field>
         <Field label="Acceso"><label className="check" style={{ height: 38 }}><input type="checkbox" checked={!!f.v.activo} onChange={f.set('activo')} />Usuario activo</label></Field>
+        <Field label="Horario de entrada habitual" hint="Opcional. Se usa en Fichaje para avisar llegadas tarde."><Input type="time" value={f.v.horarioEntrada} onChange={f.set('horarioEntrada')} /></Field>
+        <Field label="Sueldo mensual" hint="Opcional. Es la base para emitir los recibos de sueldo quincenales."><Input type="number" min="0" step="0.01" value={f.v.salarioMensual} onChange={f.set('salarioMensual')} /></Field>
       </div>
     </Modal>
   )

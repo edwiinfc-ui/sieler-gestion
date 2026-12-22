@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, BarChart3, Package, PackagePlus, PackageMinus, Bookmark, ClipboardCheck, AlertTriangle,
   FolderKanban, Wrench, ShoppingCart, Inbox, Hammer, Users, Receipt, FileSignature, Truck, Bell, BellRing,
-  History, FileBarChart, UserCog, Settings, HelpCircle, Menu, Search, Sun, Moon, Monitor, LogOut, Home, Calculator, Lock, Clock, CalendarClock,
+  History, FileBarChart, UserCog, Settings, HelpCircle, Menu, Search, Sun, Moon, Monitor, LogOut, Home, Calculator, Lock, Clock, CalendarClock, Banknote,
 } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { useTheme } from '../lib/theme'
@@ -12,6 +12,11 @@ import { matches, hoy } from '../lib/utils'
 import { PORTADA_DEFAULT, avisosVigentes } from '../lib/catalogs'
 import { ICONO_AVISO, tonoAviso, OpcionesAcceso } from '../pages/Login'
 import { X } from 'lucide-react'
+
+// Pantallas "abiertas a todos" por diseño (la propia pantalla no chequea permiso): se accede por un
+// link directo aunque el ítem de NAV que las agrupa pida un permiso (p. ej. un empleado sin el
+// permiso 'contratos' puede igual firmar SU contrato, y sin 'recibos' puede ver y firmar SU recibo).
+const RUTAS_ABIERTAS = [/^\/contratos\/[^/]+$/, /^\/recibos\/[^/]+$/]
 
 export const NAV = [
   { titulo: 'Principal', items: [
@@ -53,6 +58,7 @@ export const NAV = [
   ] },
   { titulo: 'Personal', items: [
     { to: '/asistencia', label: 'Asistencia del equipo', icon: CalendarClock, perm: ['asistencia'] },
+    { to: '/recibos', label: 'Recibos de sueldo', icon: Banknote, perm: ['recibos'] },
   ] },
   { titulo: 'Administración', items: [
     { to: '/usuarios', label: 'Usuarios', icon: UserCog, perm: ['usuarios'] },
@@ -94,7 +100,7 @@ export default function Layout() {
   const notifs = useMemo(() => calcularNotificaciones(data, usuario).filter((n) => !n.leida), [data, usuario])
   const grupos = NAV.map((g) => ({ ...g, items: g.items.filter((i) => puedeAlguno(usuario, i.perm)) })).filter((g) => g.items.length)
   const itemActual = NAV.flatMap((g) => g.items).filter((i) => i.to !== '/' && (loc.pathname === i.to || loc.pathname.startsWith(i.to + '/'))).sort((a, b) => b.to.length - a.to.length)[0]
-  const bloqueado = itemActual && !puedeAlguno(usuario, itemActual.perm)
+  const bloqueado = itemActual && !puedeAlguno(usuario, itemActual.perm) && !RUTAS_ABIERTAS.some((r) => r.test(loc.pathname))
 
   const resultados = useMemo(() => {
     if (buscar.trim().length < 2) return []

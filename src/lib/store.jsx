@@ -6,7 +6,7 @@ import { uid, ahoraISO, hoy, blobToDataURL } from './utils'
 export const COLECCIONES = [
   'materiales', 'movimientos', 'reservas', 'proyectos', 'servicios', 'solicitudes',
   'herramientas', 'prestamos', 'clientes', 'proveedores', 'comprobantes', 'documentos', 'cotizaciones',
-  'fichajes', 'solicitudes_fichaje', 'dashboards', 'fuentes_datos', 'auditoria', 'config', 'notificaciones_leidas',
+  'fichajes', 'solicitudes_fichaje', 'recibos', 'dashboards', 'fuentes_datos', 'auditoria', 'config', 'notificaciones_leidas',
 ]
 const LOCAL_KEY = 'sieler.datos.v2'
 const LOCAL_USER = 'sieler.usuarioLocal'
@@ -189,7 +189,11 @@ export function AppProvider({ children }) {
         setData((d) => ({ ...d, usuarios: [...d.usuarios, { ...u, id: uid('u') }] }))
       }
     } else {
-      const { error: e } = await supabase.from('perfiles').update({ nombre: u.nombre, rol: u.rol, telefono: u.telefono || '', activo: !!u.activo, fecha_ingreso: u.fechaIngreso || null }).eq('id', u.id)
+      const { error: e } = await supabase.from('perfiles').update({
+        nombre: u.nombre, rol: u.rol, telefono: u.telefono || '', activo: !!u.activo, fecha_ingreso: u.fechaIngreso || null,
+        salario_mensual: u.salarioMensual === '' || u.salarioMensual == null ? null : Number(u.salarioMensual),
+        horario_entrada: u.horarioEntrada || '',
+      }).eq('id', u.id)
       if (e) {
         setError('No se pudo guardar el usuario: ' + e.message)
         return false
@@ -275,7 +279,10 @@ export function AppProvider({ children }) {
 }
 
 function perfilAUsuario(p) {
-  return { id: p.id, nombre: p.nombre || p.email, email: p.email, rol: p.rol, telefono: p.telefono, activo: p.activo, fechaIngreso: p.fecha_ingreso }
+  return {
+    id: p.id, nombre: p.nombre || p.email, email: p.email, rol: p.rol, telefono: p.telefono, activo: p.activo, fechaIngreso: p.fecha_ingreso,
+    salarioMensual: p.salario_mensual ?? null, horarioEntrada: p.horario_entrada || '',
+  }
 }
 
 // Hook auxiliar para mostrar imágenes guardadas (dataURL o archivo en Supabase Storage)
