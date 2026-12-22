@@ -18,7 +18,7 @@ const TABS = [
   ['reglas', 'Reglas de aprobación'], ['notificaciones', 'Notificaciones'], ['usuarios', 'Usuarios'], ['permisos', 'Roles y permisos'], ['respaldo', 'Respaldo'],
 ]
 const TONOS = [{ value: 'neutral', label: 'Gris' }, { value: 'info', label: 'Azul' }, { value: 'good', label: 'Verde' }, { value: 'warning', label: 'Amarillo' }, { value: 'critical', label: 'Rojo' }]
-const ENTIDADES = [['servicio', 'Servicios'], ['proyecto', 'Proyectos'], ['cotizacion', 'Cotizaciones'], ['comprobante', 'Comprobantes'], ['documento', 'Contratos y documentos'], ['herramienta', 'Herramientas']]
+const ENTIDADES = [['servicio', 'Servicios'], ['proyecto', 'Proyectos'], ['cotizacion', 'Cotizaciones'], ['comprobante', 'Comprobantes'], ['documento', 'Contratos y documentos'], ['herramienta', 'Herramientas'], ['recibo', 'Recibos de sueldo']]
 
 const clon = (x) => JSON.parse(JSON.stringify(x))
 const quitarMeta = (o) => { if (!o) return {}; const { id, creadoEn, creadoPor, actualizadoEn, ...r } = o; return r }
