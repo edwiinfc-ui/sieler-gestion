@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Clock, LogIn, LogOut, Coffee, Play, MapPin, Camera, Plus, Ban, AlertTriangle, Users, Check, X, FilePen } from 'lucide-react'
+import { Clock, LogIn, LogOut, Coffee, Play, MapPin, Camera, Plus, Ban, AlertTriangle, Users, Check, X, FilePen, FileText } from 'lucide-react'
 import { useApp } from '../lib/store'
-import { REGLAS } from '../lib/catalogs'
+import { REGLAS, MESES } from '../lib/catalogs'
 import { puede } from '../lib/domain'
 import {
-  ACCIONES, TIPOS_MARCA, TONO_ESTADO, estadoActual, marcasDe, resumirJornada, jornadas, horaOficial, difiereReloj, fmtHora, fmtHoras,
+  ACCIONES, TIPOS_MARCA, TONO_ESTADO, estadoActual, marcasDe, resumirJornada, jornadas, horaOficial, difiereReloj, fmtHora, fmtHoras, resumenTardanzas,
 } from '../lib/fichaje'
-import { ahoraISO, compressImage, fmtDate, fmtDateTime, hoy } from '../lib/utils'
+import { ahoraISO, compressImage, fmtDate, fmtDateTime, fmtMoney, hoy } from '../lib/utils'
 import { Badge, Btn, Card, CardHead, Confirm, DataTable, Empty, Field, Input, Kpi, Modal, PageHead, Select, StoredImg, Textarea, useToast } from '../components/ui'
 
 const C0 = [{ label: 'Inicio', to: '/' }]
@@ -136,6 +136,9 @@ export function Fichar() {
   const [pedir, setPedir] = useState(null)
   const misPedidos = data.solicitudes_fichaje.filter((x) => x.usuarioId === usuario.id)
   const jor = useMemo(() => jornadas(data, { usuarioId: usuario.id, desde: sumarDia(hoy(), -45) }), [data, usuario.id])
+  const misRecibos = useMemo(() => data.recibos.filter((r) => r.usuarioId === usuario.id)
+    .sort((a, b) => (b.anio - a.anio) || (b.mes - a.mes) || (b.quincena - a.quincena)), [data, usuario.id])
+  const tardanzas = useMemo(() => resumenTardanzas(data, usuario.id, REGLAS.toleranciaPeriodo), [data, usuario.id])
   return (
     <>
       <PageHead crumbs={[...C0, { label: 'Fichar' }]} title="Fichar" desc="Registrá tu entrada, pausas y salida. Se guarda la hora del servidor y, si lo permitís, la ubicación." />
@@ -171,6 +174,35 @@ export function Fichar() {
         <Card>
           <CardHead title="Mis jornadas" sub="Últimos 45 días." />
           <TablaJornadas rows={jor} exportTitle={`Fichajes de ${usuario.nombre}`} sinPersona />
+        </Card>
+
+        {tardanzas && (
+          <Card>
+            <CardHead title="Puntualidad del período" sub={`${fmtDate(tardanzas.desde)} al ${fmtDate(tardanzas.hasta)} (${tardanzas.periodo.toLowerCase()})`} />
+            <div className="card-pad row" style={{ gap: 14, flexWrap: 'wrap' }}>
+              <Kpi label="Minutos tarde acumulados" value={tardanzas.totalMin} tone={tardanzas.supera ? 'critical' : ''} />
+              <Kpi label="Tolerancia del período" value={tardanzas.tolerancia} />
+              {tardanzas.supera && <div className="aviso-fichaje" style={{ alignSelf: 'center' }}><AlertTriangle size={16} /><span>Superaste la tolerancia de llegadas tarde de este período.</span></div>}
+            </div>
+          </Card>
+        )}
+
+        <Card>
+          <CardHead title="Mis recibos de sueldo" sub="Firmalos para confirmar que los recibiste." />
+          {misRecibos.length === 0 ? <Empty icon={FileText}>Todavía no tenés recibos de sueldo emitidos.</Empty> : (
+            <div className="stack" style={{ padding: '0 18px 14px', gap: 10 }}>
+              {misRecibos.map((r) => (
+                <div className="row" key={r.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 10 }}>
+                  <div className="grow">
+                    <b>{MESES[r.mes - 1]} {r.anio} · {r.quincena}.ª quincena</b>
+                    <div className="muted small">{r.codigo} · neto {fmtMoney(r.netoAPagar)}</div>
+                  </div>
+                  <Badge tone={r.estado === 'Firmado' ? 'good' : r.estado === 'Cancelado' ? 'critical' : 'warning'}>{r.estado}</Badge>
+                  <Btn size="sm" variant={r.estado === 'Pendiente de firma' ? 'primary' : ''} to={`/recibos/${r.id}`}>{r.estado === 'Pendiente de firma' ? 'Ver y firmar' : 'Ver'}</Btn>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
 
         <Card>
