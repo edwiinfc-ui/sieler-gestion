@@ -591,7 +591,7 @@ function Respaldo() {
       </div>
       <div className="card-pad muted small" style={{ paddingTop: 0 }}>Modo de datos: <b>{modo === 'nube' ? 'nube (Supabase)' : 'local (este navegador)'}</b> · versión 2.1 · {fmtDate(hoy())}</div>
       {importando && <Modal title="Importar respaldo" onClose={() => setImportando(null)} footer={<><Btn onClick={() => setImportando(null)}>Cancelar</Btn><Btn variant="primary" onClick={async () => { try { await importarLocal(importando); toast('Respaldo importado.') } catch (e) { toast('Error: ' + e.message, 'error') } setImportando(null) }}>Importar</Btn></>}>
-        <p style={{ marginTop: 0 }}>{modo === 'nube' ? 'Se suben a la nube todos los registros del archivo (los que tengan el mismo id se reemplazan).' : 'Se reemplazan TODO los datos de este navegador por los del archivo.'}</p>
+        <p style={{ marginTop: 0 }}>{modo === 'nube' ? 'Se suben a la nube todos los registros del archivo (los que tengan el mismo id se reemplazan).' : 'Se reemplazan TODOS los datos de este navegador por los del archivo.'}</p>
         <div className="small muted">{COLECCIONES.filter((c) => importando[c]?.length).map((c) => `${c}: ${importando[c].length}`).join(' · ')}</div>
       </Modal>}
     </Card>
