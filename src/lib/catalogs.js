@@ -58,6 +58,7 @@ const D = {
     documento: [['Borrador', 'neutral', 1], ['Pendiente de firma', 'warning', 1], ['Firmado', 'good', 1], ['Vencido', 'critical', 1], ['Cancelado', 'neutral', 1]],
     comprobante: [['Borrador', 'neutral', 1], ['Emitida', 'info', 1], ['Cobrada', 'good', 1], ['Anulada', 'critical', 1]],
     cotizacion: [['Borrador', 'neutral', 1], ['Enviada', 'info', 1], ['Aceptada', 'good', 1], ['Rechazada', 'critical', 1], ['Vencida', 'warning', 1]],
+    recibo: [['Pendiente de firma', 'warning', 1], ['Firmado', 'good', 1], ['Cancelado', 'critical', 1]],
   },
   roles: [
     { nombre: 'Administrador', desc: 'Acceso completo al sistema.', sistema: true },
@@ -95,6 +96,7 @@ export const PERMISOS = [
   ] },
   { grupo: 'Personal', items: [
     ['asistencia', 'Ver y corregir la asistencia del equipo', 'Jornadas, horas trabajadas, horas extra y corrección de fichajes. Fichar la propia entrada y salida lo puede hacer cualquier usuario.'],
+    ['recibos', 'Emitir y anular recibos de sueldo', 'Ver y firmar el propio recibo lo puede hacer cualquier usuario.'],
   ] },
   { grupo: 'Seguimiento', items: [
     ['dashboards', 'Crear dashboards'],
@@ -124,7 +126,11 @@ export const REGLAS_DEFAULT = {
   jornadaHoras: 8, // horas por jornada para calcular extras y faltantes; 0 = no calcular
   fichajeUbicacionObligatoria: false,
   fichajeFotoObligatoria: false,
+  // Tolerancia de llegada tarde (para el aviso en Fichaje y Recibos de sueldo)
+  toleranciaLlegada: 0, // minutos acumulados en el período permitidos sin aviso; 0 = sin tolerancia
+  toleranciaPeriodo: 'Mensual', // 'Mensual' | 'Quincenal'
 }
+export const PERIODOS_TOLERANCIA = ['Mensual', 'Quincenal']
 export const NOTIF_DEFAULT = {
   stockBajo: true, umbralAtencion: 50, // % por encima del mínimo para "Atención"
   prestamosVencidos: true, diasAvisoPrestamo: 1,
@@ -138,7 +144,7 @@ export let UNIDADES = D.unidades
 export let TIPOS_SERVICIO = D.tiposServicio
 export let CONDICIONES_VENTA = D.condicionesVenta
 export let ESTADOS = mapEstados(D.estados)
-export let ESTADOS_PROYECTO, ESTADOS_SERVICIO, ESTADOS_HERRAMIENTA, ESTADOS_DOCUMENTO, ESTADOS_COMPROBANTE, ESTADOS_COTIZACION
+export let ESTADOS_PROYECTO, ESTADOS_SERVICIO, ESTADOS_HERRAMIENTA, ESTADOS_DOCUMENTO, ESTADOS_COMPROBANTE, ESTADOS_COTIZACION, ESTADOS_RECIBO
 export let ROLES_INFO = D.roles
 export let ROLES = D.roles.map((r) => r.nombre)
 export let ROLES_DESC = Object.fromEntries(D.roles.map((r) => [r.nombre, r.desc]))
@@ -192,6 +198,7 @@ export function aplicarConfig({ catalogos = {}, permisos = {}, reglas = {}, noti
   ESTADOS_DOCUMENTO = ESTADOS.documento.map((x) => x.nombre)
   ESTADOS_COMPROBANTE = ESTADOS.comprobante.map((x) => x.nombre)
   ESTADOS_COTIZACION = ESTADOS.cotizacion.map((x) => x.nombre)
+  ESTADOS_RECIBO = ESTADOS.recibo.map((x) => x.nombre)
   const roles = catalogos.roles?.length ? catalogos.roles : D.roles
   ROLES_INFO = roles.some((r) => r.nombre === 'Administrador') ? roles : [D.roles[0], ...roles]
   ROLES = ROLES_INFO.map((r) => r.nombre)
@@ -221,4 +228,5 @@ export const LETRAS = ['A', 'B', 'C', 'E']
 export const TIPOS_COMPROBANTE = ['Factura', 'Nota de Crédito', 'Nota de Débito']
 export const ALICUOTAS = [{ v: 21, l: '21%' }, { v: 10.5, l: '10,5%' }, { v: 27, l: '27%' }, { v: 0, l: 'Exento / no gravado' }]
 export const ESTADOS_PROYECTO_ABIERTOS = (lista = ESTADOS_PROYECTO) => lista.filter((e) => !['Finalizado', 'Cancelado'].includes(e))
+export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 export const PROVINCIAS = ['Buenos Aires', 'CABA', 'Catamarca', 'Chaco', 'Chubut', 'Córdoba', 'Corrientes', 'Entre Ríos', 'Formosa', 'Jujuy', 'La Pampa', 'La Rioja', 'Mendoza', 'Misiones', 'Neuquén', 'Río Negro', 'Salta', 'San Juan', 'San Luis', 'Santa Cruz', 'Santa Fe', 'Santiago del Estero', 'Tierra del Fuego', 'Tucumán']
