@@ -39,6 +39,8 @@ const Usuarios = L(ad, 'Usuarios'), Ayuda = L(ad, 'Ayuda')
 const Configuracion = lazy(() => import('./pages/Configuracion'))
 const fi = () => import('./pages/Fichaje')
 const Fichar = L(fi, 'Fichar'), Asistencia = L(fi, 'Asistencia')
+const re = () => import('./pages/Recibos')
+const Recibos = L(re, 'Recibos'), ReciboForm = L(re, 'ReciboForm'), ReciboDetalle = L(re, 'ReciboDetalle')
 const cq = () => import('./pages/Cotizaciones')
 const Cotizaciones = L(cq, 'Cotizaciones'), CotizacionForm = L(cq, 'CotizacionForm'), CotizacionDetalle = L(cq, 'CotizacionDetalle')
 
@@ -84,6 +86,9 @@ function Rutas() {
           <Route index element={<Panel />} />
           <Route path="fichaje" element={<Fichar />} />
           <Route path="asistencia" element={<Asistencia />} />
+          <Route path="recibos" element={<Recibos />} />
+          <Route path="recibos/nuevo" element={<ReciboForm />} />
+          <Route path="recibos/:id" element={<ReciboDetalle />} />
           <Route path="dashboards" element={<Dashboards />} />
           <Route path="dashboards/fuentes" element={<Fuentes />} />
           <Route path="dashboards/fuentes/:id" element={<FuenteEditor />} />
