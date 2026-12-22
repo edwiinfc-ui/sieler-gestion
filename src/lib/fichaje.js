@@ -85,6 +85,39 @@ export function resumirJornada(marcas, { abierta = false, ahora = new Date() } =
   }
 }
 
+// ---------- Tolerancia de llegada tarde ----------
+// Minutos de diferencia entre la hora de entrada real y el horario habitual de la persona (perfil → Admin).
+export function minutosTarde(entradaISO, horarioEntrada) {
+  if (!entradaISO || !horarioEntrada) return null
+  const d = new Date(entradaISO)
+  const [h, m] = horarioEntrada.split(':').map(Number)
+  if (Number.isNaN(h) || Number.isNaN(m)) return null
+  const base = new Date(d)
+  base.setHours(h, m, 0, 0)
+  return Math.max(0, Math.round((d - base) / 60000))
+}
+const diasEnMes = (anio, mes) => new Date(anio, mes, 0).getDate()
+// Rango del período de acumulación (mes calendario o quincena) que contiene `fecha` (por defecto hoy)
+export function rangoPeriodo(periodo, fecha = hoy()) {
+  const [anio, mes, dia] = fecha.split('-').map(Number)
+  const am = String(anio), mm = String(mes).padStart(2, '0')
+  const ultimo = String(diasEnMes(anio, mes)).padStart(2, '0')
+  if (periodo === 'Quincenal') {
+    return dia <= 15 ? { desde: `${am}-${mm}-01`, hasta: `${am}-${mm}-15` } : { desde: `${am}-${mm}-16`, hasta: `${am}-${mm}-${ultimo}` }
+  }
+  return { desde: `${am}-${mm}-01`, hasta: `${am}-${mm}-${ultimo}` }
+}
+// Suma de minutos de atraso de una persona en el período actual, comparado contra su horario habitual
+export function resumenTardanzas(data, usuarioId, periodo = 'Mensual') {
+  const u = data.usuarios.find((x) => x.id === usuarioId)
+  if (!u?.horarioEntrada) return null
+  const { desde, hasta } = rangoPeriodo(periodo)
+  const entradas = jornadas(data, { usuarioId, desde, hasta }).map((j) => j.entrada).filter(Boolean)
+  const totalMin = entradas.reduce((a, iso) => a + (minutosTarde(iso, u.horarioEntrada) || 0), 0)
+  const tolerancia = Number(REGLAS.toleranciaLlegada || 0)
+  return { desde, hasta, periodo, totalMin, tolerancia, supera: totalMin > tolerancia }
+}
+
 // Todas las jornadas (una fila por persona y día)
 export function jornadas(data, { desde, hasta, usuarioId } = {}) {
   const grupos = new Map()
