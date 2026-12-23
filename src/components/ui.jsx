@@ -274,7 +274,7 @@ export function PhotoInput({ value = [], onChange, carpeta = 'fotos', disabled }
         {!disabled && (
           <label className="photo-add">
             <div><Camera />Agregar foto</div>
-            <input type="file" accept="image/*" capture="environment" multiple hidden onChange={elegir} />
+            <input type="file" accept="image/*" multiple hidden onChange={elegir} />
           </label>
         )}
       </div>
