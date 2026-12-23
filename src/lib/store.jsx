@@ -204,6 +204,24 @@ export function AppProvider({ children }) {
     return true
   }, [auditar])
 
+  // Crea una cuenta nueva directamente desde Administración (solo nube), con contraseña provisoria.
+  const crearUsuarioAdmin = useCallback(async (u) => {
+    if (!supabase) return { ok: false, error: 'No disponible en modo local.' }
+    const { data: resp, error: e } = await supabase.functions.invoke('crear-usuario', {
+      body: {
+        email: u.email, nombre: u.nombre, rol: u.rol, telefono: u.telefono || '', password: u.password,
+        fechaIngreso: u.fechaIngreso || null,
+        salarioMensual: u.salarioMensual === '' || u.salarioMensual == null ? null : Number(u.salarioMensual),
+        horarioEntrada: u.horarioEntrada || '',
+      },
+    })
+    if (e || !resp?.ok) return { ok: false, error: resp?.error || e?.message || 'No se pudo crear el usuario.' }
+    const { data: perfiles } = await supabase.from('perfiles').select('*').order('nombre')
+    if (perfiles) setData((d) => ({ ...d, usuarios: perfiles.map(perfilAUsuario) }))
+    auditar('Alta de usuario (creada por Administrador)', `usuario:${u.email}`)
+    return { ok: true }
+  }, [auditar])
+
   // ---------- Archivos (fotos) ----------
   const subirArchivo = useCallback(async (blob, carpeta = 'fotos') => {
     if (!supabase) return blobToDataURL(blob)
@@ -272,7 +290,7 @@ export function AppProvider({ children }) {
 
   const value = {
     modo: MODO, estado, recuperando, setRecuperando, error, setError, data, usuario, perfil, session, empresa,
-    add, update, remove, auditar, guardarUsuario, subirArchivo, guardarEmpresa, guardarConfig, branding, versionCfg,
+    add, update, remove, auditar, guardarUsuario, crearUsuarioAdmin, subirArchivo, guardarEmpresa, guardarConfig, branding, versionCfg,
     loginLocal, logout, recargar: cargarNube, importarLocal,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
