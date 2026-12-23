@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Plus, Download, Upload, Sun, Moon, Monitor } from 'lucide-react'
+import { Plus, Download, Upload, Sun, Moon, Monitor, Dices } from 'lucide-react'
 import { useApp, COLECCIONES } from '../lib/store'
 import { useTheme } from '../lib/theme'
 import { ROLES, ROLES_DESC, CONDICIONES_IVA } from '../lib/catalogs'
@@ -26,7 +26,7 @@ export function UsuariosTabla() {
   return (
     <>
       <div className="stack">
-        <div className="row"><span className="muted small grow">{modo === 'nube' ? 'Cada persona crea su cuenta en la pantalla de ingreso; acá la habilitás y le asignás un rol.' : 'Usuarios del modo local.'}</span>{modo === 'local' && <Btn variant="primary" icon={Plus} onClick={() => setEdit({})}>Nuevo usuario</Btn>}</div>
+        <div className="row"><span className="muted small grow">{modo === 'nube' ? 'Cada persona puede crear su cuenta en la pantalla de ingreso, o se la creás vos acá directamente.' : 'Usuarios del modo local.'}</span><Btn variant="primary" icon={Plus} onClick={() => setEdit({})}>Nuevo usuario</Btn></div>
         {pendientes.length > 0 && <Card pad style={{ borderColor: 'var(--warning)' }}><b>{pendientes.length} cuenta(s) esperando habilitación.</b> <span className="muted">Tocá la fila para asignar rol y activar.</span></Card>}
         <Card>
           <DataTable rows={data.usuarios} exportTitle="Usuarios" onRow={(r) => setEdit(r)} initialSort={{ key: 'nombre', dir: 'asc' }} columns={[
@@ -44,27 +44,54 @@ export function UsuariosTabla() {
   )
 }
 
+function generarContrasena() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+  const bytes = crypto.getRandomValues(new Uint32Array(10))
+  return Array.from(bytes, (n) => chars[n % chars.length]).join('')
+}
+
 function UsuarioModal({ u, onClose }) {
-  const { guardarUsuario, usuario, modo, data } = useApp()
+  const { guardarUsuario, crearUsuarioAdmin, usuario, modo, data } = useApp()
   const toast = useToast()
+  const nuevoEnNube = !u && modo === 'nube'
+  const [guardando, setGuardando] = useState(false)
   const f = useForm(u
     ? { ...u, rol: ROLES.includes(u.rol) ? u.rol : 'Técnico', salarioMensual: u.salarioMensual ?? '', horarioEntrada: u.horarioEntrada || '' }
-    : { nombre: '', email: '', rol: 'Técnico', telefono: '', fechaIngreso: hoy(), activo: true, salarioMensual: '', horarioEntrada: '' })
+    : { nombre: '', email: '', rol: 'Técnico', telefono: '', fechaIngreso: hoy(), activo: true, salarioMensual: '', horarioEntrada: '', password: nuevoEnNube ? generarContrasena() : '' })
   const yo = u?.id === usuario.id
   const guardar = async () => {
-    if (!f.validar({ nombre: 'El nombre es obligatorio.', rol: 'Seleccione un rol.' })) return
+    const reglas = { nombre: 'El nombre es obligatorio.', rol: 'Seleccione un rol.' }
+    if (nuevoEnNube) reglas.email = 'El email es obligatorio.'
+    if (!f.validar(reglas)) return
     if (f.v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(f.v.email).trim())) return f.setErrs({ email: 'El email no es válido.' })
     if (f.v.email && data.usuarios.some((x) => x.id !== u?.id && String(x.email || '').toLowerCase() === String(f.v.email).trim().toLowerCase())) return f.setErrs({ email: 'Ya hay un usuario con ese email.' })
     if (yo && (!f.v.activo || f.v.rol !== 'Administrador') && data.usuarios.filter((x) => x.rol === 'Administrador' && x.activo).length <= 1) return toast('Tiene que quedar al menos un administrador activo.', 'error')
+    if (nuevoEnNube) {
+      if (!f.v.password || f.v.password.length < 8) return f.setErrs({ password: 'La contraseña provisoria debe tener al menos 8 caracteres.' })
+      setGuardando(true)
+      const r = await crearUsuarioAdmin(f.v)
+      setGuardando(false)
+      if (!r.ok) return toast(r.error, 'error')
+      toast('Usuario creado correctamente.'); onClose()
+      return
+    }
     const ok = await guardarUsuario(f.v, u ? (u.activo !== f.v.activo ? (f.v.activo ? 'Activación de usuario' : 'Desactivación de usuario') : 'Edición de usuario') : 'Alta de usuario')
     if (ok !== false) { toast(u ? 'Usuario actualizado correctamente.' : 'Usuario creado correctamente.'); onClose() }
   }
   return (
-    <Modal title={u ? u.nombre : 'Nuevo usuario'} onClose={onClose} footer={<><Btn onClick={onClose}>Cancelar</Btn><Btn variant="primary" onClick={guardar}>Guardar</Btn></>}>
+    <Modal title={u ? u.nombre : 'Nuevo usuario'} onClose={onClose} footer={<><Btn onClick={onClose}>Cancelar</Btn><Btn variant="primary" onClick={guardar} disabled={guardando}>{guardando ? 'Creando…' : 'Guardar'}</Btn></>}>
       <div className="grid g2">
         <Field label="Nombre completo" req err={f.errs.nombre} className="span2"><Input value={f.v.nombre} onChange={f.set('nombre')} /></Field>
-        <Field label="Email" err={f.errs.email}><Input type="email" value={f.v.email} onChange={f.set('email')} readOnly={modo === 'nube'} /></Field>
+        <Field label="Email" req={nuevoEnNube} err={f.errs.email}><Input type="email" value={f.v.email} onChange={f.set('email')} readOnly={modo === 'nube' && !!u} /></Field>
         <Field label="Teléfono"><Input type="tel" value={f.v.telefono || ''} onChange={f.set('telefono')} /></Field>
+        {nuevoEnNube && (
+          <Field label="Contraseña provisoria" req err={f.errs.password} hint="Se la pasás a la persona para que entre; después la puede cambiar ella." className="span2">
+            <div className="row" style={{ flexWrap: 'nowrap' }}>
+              <Input className="grow" value={f.v.password} onChange={f.set('password')} />
+              <Btn type="button" icon={Dices} onClick={() => f.set('password')({ target: { value: generarContrasena() } })}>Generar</Btn>
+            </div>
+          </Field>
+        )}
         <Field label="Rol" req hint={ROLES_DESC[f.v.rol]} className="span2"><Select value={f.v.rol} onChange={f.set('rol')} options={ROLES} /></Field>
         <Field label="Fecha de ingreso"><Input type="date" value={f.v.fechaIngreso || ''} onChange={f.set('fechaIngreso')} /></Field>
         <Field label="Acceso"><label className="check" style={{ height: 38 }}><input type="checkbox" checked={!!f.v.activo} onChange={f.set('activo')} />Usuario activo</label></Field>
